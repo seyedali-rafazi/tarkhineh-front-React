@@ -13,20 +13,28 @@ function Navbar() {
   const { user } = useUser();
 
   return (
-    <div className="shadow-sm w-full bg-white sticky top-0 z-[100] border-b border-secondery-300">
-      <div className="container flex justify-between py-3 px-4 items-center max-w-7xl">
-        <button onClick={() => setOpen(true)} className="lg:hidden">
-          <RxHamburgerMenu className="w-6 h-6" />
-        </button>
-
-        <Sidebar open={open} onClose={() => setOpen(false)} />
-        <Logo />
-        <div className="hidden lg:flex gap-3">
-          <NavbarOptions />
+    <header className="w-full bg-[#F7F7F2]/95 backdrop-blur-md sticky top-0 z-[100] border-b border-[#EAEAE2]/80">
+      <div className="container mx-auto flex justify-between py-3.5 px-4 sm:px-6 items-center max-w-[1320px]">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            aria-label="منو"
+            onClick={() => setOpen(true)}
+            className="lg:hidden p-2 rounded-full bg-[#EFEFE9] text-[#282E2A]"
+          >
+            <RxHamburgerMenu className="w-5 h-5" />
+          </button>
+          <Sidebar open={open} onClose={() => setOpen(false)} />
+          <Logo />
         </div>
-        <NavbarIcons user={user}/>
+
+        <nav className="hidden lg:flex items-center gap-7">
+          <NavbarOptions />
+        </nav>
+
+        <NavbarIcons user={user} />
       </div>
-    </div>
+    </header>
   );
 }
 
