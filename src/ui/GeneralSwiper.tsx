@@ -1,5 +1,7 @@
+"use client";
+
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import SwiperLayout from "./Swiper";
 import { SwiperSlide } from "swiper/react";
 
@@ -22,7 +24,7 @@ const slides = [
 ];
 
 function GeneralSwiper() {
-  const navigate = useNavigate();
+  const router = useRouter();
 
   return (
     <SwiperLayout>
@@ -39,7 +41,7 @@ function GeneralSwiper() {
                 {slide.title}
               </h1>
               <button
-                onClick={() => navigate("/branch-menu/mainfood")}
+                onClick={() => router.push("/branch-menu/mainfood")}
                 className="bg-primary text-sm w-fit text-secondery-50 rounded-lg px-5 py-2 hover:bg-shade-100 hover:scale-105 active:scale-95 transition-all duration-300 shadow-md"
               >
                 سفارش آنلاین غذا

@@ -1,5 +1,7 @@
+"use client";
+
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import InformationSection from "../../ui/InformationSection";
 import { TiTick } from "react-icons/ti";
 import ChooseDelivery from "./ChooseDelivery";
@@ -13,7 +15,7 @@ interface ShippingSectionProps {
 }
 
 function ShippingSection({ products }: ShippingSectionProps) {
-  const navigate = useNavigate();
+  const router = useRouter();
   return (
     <div className="flex flex-col gap-4 lg:flex-row  w-full">
       <div className="flex gap-4 flex-col w-full justify-between">
@@ -23,7 +25,7 @@ function ShippingSection({ products }: ShippingSectionProps) {
       </div>
       <InformationSection products={products} shippingPrice="0">
         <button
-          onClick={() => navigate("/payment" , { replace: true })}
+          onClick={() => router.replace("/payment")}
           className="flex h-12 w-full justify-center items-center text-secondery-50 bg-primary p-2 rounded-md">
           <span>
             <TiTick className="w-6 h-6" />

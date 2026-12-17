@@ -24,6 +24,7 @@ function defaultState(): AppState {
 }
 
 function loadState(): AppState {
+  if (typeof window === "undefined") return defaultState();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     return raw
@@ -35,6 +36,7 @@ function loadState(): AppState {
 }
 
 function saveState(state: AppState): void {
+  if (typeof window === "undefined") return;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 

@@ -1,13 +1,15 @@
+"use client";
+
 import React from "react";
 import { FaArrowRight } from "react-icons/fa6";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 
 function PanelSceleton() {
-  const navigate = useNavigate();
+  const router = useRouter();
   return (
     <div className="flex flex-col items-center gap-5 border border-secondery-500 rounded-lg p-5 animate-pulse">
       <button
-        onClick={() => navigate(-1)}
+        onClick={() => router.back()}
         className="md:hidden flex justify-start w-full"
       >
         <FaArrowRight />

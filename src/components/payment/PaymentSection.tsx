@@ -1,5 +1,7 @@
+"use client";
+
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import InformationSection from "../../ui/InformationSection";
 import { MdOutlinePayment } from "react-icons/md";
 import OffPaymant from "./OffPaymant";
@@ -16,11 +18,11 @@ interface PaymentSectionProps {
 
 function PaymentSection({ products }: PaymentSectionProps) {
   const [paymentOption, setPaymentOption] = useState("bank");
-  const navigate = useNavigate();
+  const router = useRouter();
   const { createPayment, isPending } = useCreatePayment();
   const handelPaymentCick = () => {
     createPayment();
-    navigate("/successful-payment", { replace: true });
+    router.replace("/successful-payment");
   };
   return (
     <div className="flex flex-col gap-4 lg:flex-row  w-full">

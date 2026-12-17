@@ -1,11 +1,14 @@
+"use client";
+
 import { useQuery } from "@tanstack/react-query";
-import { useLocation } from "react-router-dom";
+import { useSearchParams } from "next/navigation";
 import { getAllFood } from "../../services/foodService";
 import queryString from "query-string";
 
-
 export default function useAllFood() {
-  const { search } = useLocation();
+  const searchParams = useSearchParams();
+  const qs = searchParams.toString();
+  const search = qs ? `?${qs}` : "";
   const queryObject = queryString.parse(search);
 
   const decodedSearch = decodeURIComponent(search);
@@ -15,7 +18,6 @@ export default function useAllFood() {
     retry: false,
   });
 
-
-  const mainFood = data?.products || []; 
+  const mainFood = data?.products || [];
   return { mainFood, isLoading };
 }

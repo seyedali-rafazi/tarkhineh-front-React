@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import Footer from "../../ui/Footer";
 import Section from "../menu/Section";

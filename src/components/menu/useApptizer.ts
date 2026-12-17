@@ -1,10 +1,14 @@
+"use client";
+
 import queryString from "query-string";
-import { useLocation } from "react-router-dom";
+import { useSearchParams } from "next/navigation";
 import { getApptizer } from "../../services/foodService";
 import { useQuery } from "@tanstack/react-query";
 
 export default function useApptizer() {
-  const { search } = useLocation();
+  const searchParams = useSearchParams();
+  const qs = searchParams.toString();
+  const search = qs ? `?${qs}` : "";
   const queryObject = queryString.parse(search);
 
   const decodedSearch = decodeURIComponent(search);

@@ -1,13 +1,15 @@
+"use client";
+
 import React from "react";
 import { FaArrowRight } from "react-icons/fa6";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import EmptySection from "../../../ui/EmptySection";
 import useUser from "../../authentication/useUser";
 import OrderStatue from "./OrderStatue";
 import PanelSceleton from "../../../ui/PanelSceleton";
 
 function OrderDashboard() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const { payments, isLoading } = useUser();
 
   return isLoading ? (
@@ -15,7 +17,7 @@ function OrderDashboard() {
   ) : (
     <div className="flex flex-col w-full items-center gap-5 border border-secondery-500 rounded-lg p-2">
       <button
-        onClick={() => navigate(-1)}
+        onClick={() => router.back()}
         className="lg:hidden flex justify-start w-full"
       >
         <FaArrowRight />

@@ -1,9 +1,11 @@
-import React, { createContext, useContext, useState, ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
+"use client";
+
+import React, { createContext, useContext, useState, ReactNode, useCallback } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 interface SearchContextValue {
-  searchParams: URLSearchParams;
-  setSearchParams: ReturnType<typeof useSearchParams>[1];
+  searchParams: ReturnType<typeof useSearchParams>;
+  setSearchParams: (params: Record<string, string> | string) => void;
   searchQuery: string;
   setSearchQuery: React.Dispatch<React.SetStateAction<string>>;
 }
@@ -15,9 +17,24 @@ interface SearchProviderProps {
 }
 
 export function SearchProvider({ children }: SearchProviderProps) {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const [searchQuery, setSearchQuery] = useState(
     searchParams.get("q") || ""
+  );
+
+  const setSearchParams = useCallback(
+    (params: Record<string, string> | string) => {
+      if (typeof params === "string") {
+        router.push(params ? `${pathname}?${params}` : pathname);
+        return;
+      }
+      const next = new URLSearchParams(params);
+      const qs = next.toString();
+      router.push(qs ? `${pathname}?${qs}` : pathname);
+    },
+    [pathname, router]
   );
 
   return (

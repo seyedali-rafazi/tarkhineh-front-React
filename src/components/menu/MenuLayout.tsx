@@ -1,6 +1,7 @@
+"use client";
+
 import React, { ReactNode } from "react";
 import GeneralSwiper from "../../ui/GeneralSwiper";
-import { Outlet } from "react-router-dom";
 import Footer from "../../ui/Footer";
 
 interface MenuLayoutProps {
@@ -12,7 +13,6 @@ function MenuLayout({ children }: MenuLayoutProps) {
     <div className="container xl:max-w-[1640px] min-h-screen max-w-full">
       <GeneralSwiper />
       {children}
-      <Outlet />
       <Footer />
     </div>
   );

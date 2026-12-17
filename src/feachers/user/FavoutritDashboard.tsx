@@ -1,6 +1,8 @@
+"use client";
+
 import React from "react";
 import { FaArrowRight, FaChevronLeft } from "react-icons/fa6";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import SearchInput from "../../ui/SearchInput";
 import EmptySection from "../../ui/EmptySection";
 import useUser from "../authentication/useUser";
@@ -41,15 +43,18 @@ const categoryGroups = [
 ];
 
 function FavoutritDashboard() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const currentSearch = searchParams.toString() ? `?${searchParams.toString()}` : "";
   const { isLoading, user } = useUser();
 
   const handleClick = (p: string) => {
     if (p == "all") {
-      return setSearchParams("");
+      router.push(pathname);
+      return;
     }
-    setSearchParams({ category: p });
+    router.push(`${pathname}?category=${encodeURIComponent(p)}`);
   };
 
   return isLoading ? (
@@ -57,7 +62,7 @@ function FavoutritDashboard() {
   ) : (
     <div className="flex flex-col items-center gap-5 border border-secondery-500 rounded-lg p-2">
       <button
-        onClick={() => navigate(-1)}
+        onClick={() => router.back()}
         className="lg:hidden flex justify-start w-full"
       >
         <FaArrowRight />
@@ -73,7 +78,7 @@ function FavoutritDashboard() {
               <button
                 onClick={() => handleClick(categoryGroup.category)}
                 className={`bg-rose-100 px-2 py-1.5 rounded-full flex items-center text-xs gap-2 text-secondery-600 ${
-                  categoryGroup.url === location.search
+                  categoryGroup.url === currentSearch
                     ? "bg-tint-100 text-tint-600 duration-300"
                     : ""
                 }`}

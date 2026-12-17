@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import useApptizer from "./useApptizer";
 import Loading from "../../ui/Loading";

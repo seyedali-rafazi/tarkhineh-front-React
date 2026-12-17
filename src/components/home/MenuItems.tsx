@@ -1,6 +1,9 @@
+"use client";
+
 import React from "react";
 import { CiSearch } from "react-icons/ci";
-import { NavLink, useNavigate } from "react-router-dom";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useSearchMenu } from "../../context/SearchContext";
 
 const menuFoods = [
@@ -27,13 +30,12 @@ const menuFoods = [
 ];
 
 function MenuItems() {
-  const { setSearchParams, searchQuery, setSearchQuery } = useSearchMenu();
-  const navigate = useNavigate();
+  const { searchQuery, setSearchQuery } = useSearchMenu();
+  const router = useRouter();
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSearchParams({ q: searchQuery });
-    navigate(`/search-result?search=${encodeURIComponent(searchQuery)}`);
+    router.push(`/search-result?search=${encodeURIComponent(searchQuery)}`);
   };
 
   return (
@@ -60,8 +62,8 @@ function MenuItems() {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 w-full max-w-4xl">
         {menuFoods.map((menuFood, index) => (
-          <NavLink
-            to={menuFood.pathName}
+          <Link
+            href={menuFood.pathName}
             key={menuFood.foodItemName}
             style={{ animationDelay: `${(index + 1) * 100}ms` }}
             className="group relative overflow-hidden rounded-xl bg-white border border-secondery-200 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 animate-fade-in-up opacity-0"
@@ -83,7 +85,7 @@ function MenuItems() {
                 {menuFood.foodItemName}
               </p>
             </div>
-          </NavLink>
+          </Link>
         ))}
       </div>
     </section>

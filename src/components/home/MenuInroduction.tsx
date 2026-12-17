@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import {
   chart,
@@ -6,7 +8,7 @@ import {
   psersonel,
 } from "../../icons/Introduction-icons";
 import { FaChevronLeft } from "react-icons/fa6";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 
 const intoductionItems = [
   {
@@ -32,7 +34,7 @@ const intoductionItems = [
 ];
 
 function MenuInroduction() {
-  const navigate = useNavigate();
+  const router = useRouter();
   return (
     <div className="relative z-0 grid grid-cols-1 md:grid-cols-2 gap-5 p-6 bg-cover bg-center bg-home-intruduction min-h-80 rounded-xl mx-4 overflow-hidden">
       <div className="absolute inset-0 bg-black/40" />
@@ -51,7 +53,7 @@ function MenuInroduction() {
         </div>
         <div className="flex justify-end">
           <button
-            onClick={() => navigate("/about")}
+            onClick={() => router.push("/about")}
             className="border border-secondery-50 text-secondery-50 rounded-md px-4 py-2 flex gap-2 items-center hover:bg-secondery-50 hover:text-secondery-800 transition-all duration-300"
           >
             <span>اطلاعات بیشتر</span>

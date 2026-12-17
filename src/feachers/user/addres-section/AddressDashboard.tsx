@@ -1,6 +1,8 @@
+"use client";
+
 import React, { useState } from "react";
 import { FaArrowRight } from "react-icons/fa6";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import useUpdateUser from "../../authentication/useUpdateUser";
 import toast from "react-hot-toast";
 import EmptyAddress from "./EmptyAddress";
@@ -11,7 +13,7 @@ import { UpdateUserPayload } from "../../../types";
 
 function AddressDashboard() {
   const { isLoading, user } = useUser();
-  const navigate = useNavigate();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const { updateUser } = useUpdateUser();
 
@@ -29,7 +31,7 @@ function AddressDashboard() {
   ) : (
     <div className="flex flex-col items-center gap-5 border border-secondery-500 rounded-lg p-5">
       <button
-        onClick={() => navigate(-1)}
+        onClick={() => router.back()}
         className="lg:hidden flex justify-start w-full"
       >
         <FaArrowRight />

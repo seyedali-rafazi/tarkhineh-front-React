@@ -1,12 +1,14 @@
+"use client";
+
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 
 function SuccessfulPayment() {
-  const navigate = useNavigate();
+  const router = useRouter();
 
   const handleNavigate = (url: string) => {
     // Replace the current entry in the history stack
-    navigate(url, { replace: true });
+    router.replace(url);
   };
 
   return (

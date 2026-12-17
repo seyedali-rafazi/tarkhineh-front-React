@@ -1,5 +1,7 @@
+"use client";
+
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import useFoodById from "./useFoodById";
 import Footer from "../../ui/Footer";
 import { FaArrowRight, FaStar } from "react-icons/fa6";
@@ -10,7 +12,7 @@ import Loading from "../../ui/Loading";
 
 function Fooddetails() {
   const { isLoading, product } = useFoodById();
-  const navigate = useNavigate();
+  const router = useRouter();
 
   if (isLoading) {
     return <Loading />;
@@ -26,7 +28,7 @@ function Fooddetails() {
         <div className="flex justify-center items-center bg-primary h-16 px-3">
           <button>
             <FaArrowRight
-              onClick={() => navigate(-1)}
+              onClick={() => router.back()}
               className="w-6 h-6 text-secondery-50"
             />
           </button>

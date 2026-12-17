@@ -1,8 +1,10 @@
+"use client";
+
 import React from "react";
 import useAddToCard from "../feachers/food/addToCart";
 import Loading from "./Loading";
 import useUser from "../feachers/authentication/useUser";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 
 interface OrderButtonProps {
@@ -12,13 +14,13 @@ interface OrderButtonProps {
 export function OrderButton({ id }: OrderButtonProps) {
   const { addFood, isPending } = useAddToCard();
   const { isLoading, user } = useUser();
-  const navigate = useNavigate();
+  const router = useRouter();
   const handleClick = (productId: string) => {
     addFood(productId);
   };
 
   const handelExistProduct = () => {
-    navigate("/dashboard/user-orders");
+    router.push("/dashboard/user-orders");
   };
 
   const handelUser = () => {

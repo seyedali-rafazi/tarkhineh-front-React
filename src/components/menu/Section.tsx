@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import { FaStar } from "react-icons/fa";
 import {
@@ -7,7 +9,7 @@ import {
 import { truncateText } from "../../utils/truncateText";
 import LikeFood from "../../ui/LikeFood";
 import { OrderButton } from "../../ui/Button";
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import { Product } from "../../types";
 
 interface SectionProps {
@@ -25,7 +27,7 @@ function Section({ foods }: SectionProps) {
             className="border rounded-xl border-secondery-200 bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex overflow-hidden min-h-[7.5rem] animate-fade-in-up opacity-0"
           >
             <Link
-              to={`/food-details/${food._id}`}
+              href={`/food-details/${food._id}`}
               className="flex-shrink-0 w-28 h-28 sm:w-32 sm:h-32 overflow-hidden"
             >
               <img

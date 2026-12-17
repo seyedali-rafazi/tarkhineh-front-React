@@ -1,7 +1,9 @@
+"use client";
+
 import React from "react";
 import { FaChevronRight } from "react-icons/fa";
 import { GoTrash } from "react-icons/go";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import EmptySection from "../../ui/EmptySection";
 import { paymentBanner } from "../../icons/PaymentIcon";
 import PaymentSection from "./PaymentSection";
@@ -9,7 +11,7 @@ import useUser from "../../feachers/authentication/useUser";
 import Loading from "../../ui/Loading";
 
 function PaymentStep() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const { user, cart, isLoading } = useUser();
   if (isLoading) {
     return (
@@ -26,7 +28,7 @@ function PaymentStep() {
           {paymentBanner}
         </div>
         <div className="flex justify-between md:hidden">
-          <button onClick={() => navigate(-1)} className="text-secondery-500">
+          <button onClick={() => router.back()} className="text-secondery-500">
             <FaChevronRight />
           </button>
           <p className="font-semibold">سبد خرید</p>

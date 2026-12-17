@@ -1,14 +1,16 @@
+"use client";
+
 import React from "react";
 import { orderStep } from "../../icons/Cart-icons";
 import EmptySection from "../../ui/EmptySection";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import { FaChevronRight } from "react-icons/fa";
 import { GoTrash } from "react-icons/go";
 import useUser from "../../feachers/authentication/useUser";
 import OrderSection from "./OrderSection";
 
 function OrderStep() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const { cart } = useUser();
 
   return (
@@ -18,7 +20,7 @@ function OrderStep() {
           {orderStep}
         </div>
         <div className="flex justify-between md:hidden">
-          <button onClick={() => navigate(-1)} className="text-secondery-500">
+          <button onClick={() => router.back()} className="text-secondery-500">
             <FaChevronRight />
           </button>
           <p className="font-semibold">سبد خرید</p>

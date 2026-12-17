@@ -1,6 +1,8 @@
+"use client";
+
 import React from "react";
 import { FaChevronLeft } from "react-icons/fa";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import SearchInput from "../../ui/SearchInput";
 import { FilterGroup } from "../../types";
 
@@ -9,16 +11,18 @@ interface FilterProps {
 }
 
 function Filter({ products }: FilterProps) {
-  const [, setSearchParams] = useSearchParams();
-  const location = useLocation();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const currentSearch = searchParams.toString() ? `?${searchParams.toString()}` : "";
 
   const handleClick = (p: string) => {
     if (p == "all") {
-      return setSearchParams("");
+      router.push(pathname);
+      return;
     }
-    setSearchParams({ foodGroup: p });
+    router.push(`${pathname}?foodGroup=${encodeURIComponent(p)}`);
   };
-
 
   return (
     <div className="flex gap-4 flex-col lg:flex-row justify-center items-center mt-4 px-3">
@@ -28,7 +32,7 @@ function Filter({ products }: FilterProps) {
             <button
               onClick={() => handleClick(product.foodGroup)}
               className={`bg-rose-100 px-2 py-1.5 rounded-full flex items-center text-xs gap-2 text-secondery-600 ${
-                product.url === location.search
+                product.url === currentSearch
                   ? "bg-tint-100 text-tint-600 duration-300"
                   : ""
               }`}>
@@ -38,7 +42,7 @@ function Filter({ products }: FilterProps) {
           </div>
         ))}
       </div>
-      <SearchInput/>
+      <SearchInput />
     </div>
   );
 }

@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState } from "react";
 import Logo from "../ui/Logo";
 import { RxHamburgerMenu } from "react-icons/rx";

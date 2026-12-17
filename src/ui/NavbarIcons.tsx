@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState } from "react";
 import Modal from "./Modal";
 import { useForm } from "react-hook-form";
@@ -6,7 +8,7 @@ import useAuth from "../feachers/authentication/useAuth";
 import useUser from "../feachers/authentication/useUser";
 import { getCartItemCount } from "../utils/cartCount";
 import { toPersianNumbers } from "../utils/FormatNumber";
-import { useLocation, useNavigate } from "react-router-dom";
+import { usePathname, useRouter } from "next/navigation";
 import { userPnaelUrl, cartUrl } from "../utils/UrlAddress";
 import { baseLogo } from "../icons/Base-icons";
 import { useSearchMenu } from "../context/SearchContext";
@@ -18,7 +20,7 @@ interface NavbarIconsProps {
 }
 
 export default function NavbarIcons({ user }: NavbarIconsProps) {
-  const location = useLocation();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [openSearch, setOpenSeach] = useState(false);
   const [activeButton, setActiveButton] = useState(null);
@@ -32,14 +34,14 @@ export default function NavbarIcons({ user }: NavbarIconsProps) {
   const { isCreating, createUser } = useAuth();
   const { cart } = useUser();
   const cartCount = getCartItemCount(cart);
-  const navigate = useNavigate();
-  const { searchParams, setSearchParams, searchQuery, setSearchQuery } =
+  const router = useRouter();
+  const { searchQuery, setSearchQuery } =
     useSearchMenu();
 
   const handleSubmitmenu = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSearchParams({ q: searchQuery });
-    navigate(`/menu?search=${encodeURIComponent(searchQuery)}`);
+    setOpenSeach(false);
+    router.push(`/search-result?search=${encodeURIComponent(searchQuery)}`);
   };
 
   const handelUser = () => {
@@ -47,7 +49,7 @@ export default function NavbarIcons({ user }: NavbarIconsProps) {
       setOpen(true);
     }
     if (user) {
-      navigate("/dashboard");
+      router.push("/dashboard");
     }
   };
 
@@ -56,7 +58,7 @@ export default function NavbarIcons({ user }: NavbarIconsProps) {
       setOpen(true);
     }
     if (user) {
-      navigate("/cart");
+      router.push("/cart");
     }
   };
 
@@ -95,7 +97,7 @@ export default function NavbarIcons({ user }: NavbarIconsProps) {
 
       <button
         className={`relative ${
-          cartUrl.includes(location.pathname) ? ActiveUrlButton : DisableButon
+          cartUrl.includes(pathname) ? ActiveUrlButton : DisableButon
         }`}
         onClick={handelOrderPanel}
       >
@@ -127,7 +129,7 @@ export default function NavbarIcons({ user }: NavbarIconsProps) {
       <button
         onClick={handelUser}
         className={
-          userPnaelUrl.includes(location.pathname)
+          userPnaelUrl.includes(pathname)
             ? ActiveUrlButton
             : DisableButon
         }

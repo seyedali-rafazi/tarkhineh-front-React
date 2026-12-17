@@ -1,7 +1,9 @@
+"use client";
+
 import React from "react";
 import ModifyInformation from "./ModifyInformation";
 import { FaChevronLeft } from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import ModifyList from "../../ui/ModifyList";
 import { CartProduct } from "../../types";
 
@@ -10,7 +12,7 @@ interface OrderSectionProps {
 }
 
 function OrderSection({ products }: OrderSectionProps) {
-  const navigate = useNavigate();
+  const router = useRouter();
   return (
     <div className="flex flex-col lg:flex-row gap-3 w-full">
       <div className="hidden md:block w-full">
@@ -18,7 +20,7 @@ function OrderSection({ products }: OrderSectionProps) {
       </div>
       <ModifyInformation products={products}>
         <button
-          onClick={() => navigate("/shipping")}
+          onClick={() => router.push("/shipping")}
           className="flex h-12 w-full justify-center items-center text-secondery-50 bg-primary p-2 rounded-md">
           <p>تکمیل اطلاعات</p>
           <span>

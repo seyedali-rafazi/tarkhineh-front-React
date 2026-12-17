@@ -1,5 +1,8 @@
+"use client";
+
 import React, { ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 interface NavbarOptionProps {
   path: string;
@@ -8,18 +11,20 @@ interface NavbarOptionProps {
 }
 
 function NavbarOption({ path, children, onClose }: NavbarOptionProps) {
+  const pathname = usePathname();
+  const isActive =
+    path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(`${path}/`);
+
   return (
-    <NavLink
+    <Link
       onClick={onClose}
-      to={path}
-      className={({ isActive }) =>
-        `${
-          isActive ? "text-tint-700" : ""
-        } py-2 text-sm text-secondery-700 font-semibold md:text-lg `
-      }
+      href={path}
+      className={`${
+        isActive ? "text-tint-700" : ""
+      } py-2 text-sm text-secondery-700 font-semibold md:text-lg `}
     >
       {children}
-    </NavLink>
+    </Link>
   );
 }
 
