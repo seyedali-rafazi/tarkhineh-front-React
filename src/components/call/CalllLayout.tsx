@@ -151,7 +151,7 @@ function CalllLayout() {
     <main className="relative z-10 w-full max-w-[1320px] mx-auto px-4 sm:px-6 pt-4 sm:pt-5 flex flex-col gap-8 sm:gap-9">
       {/* ================= 1. HERO BANNER ================= */}
       <section className="w-full">
-        <div className="relative w-full min-h-[255px] sm:min-h-[295px] lg:min-h-[320px] rounded-[24px] sm:rounded-[28px] overflow-hidden bg-[#13291B] shadow-[0_20px_48px_-18px_rgba(16,42,26,0.42)] flex items-center">
+        <div className="relative w-full min-h-[255px] sm:min-h-[295px] lg:min-h-[320px] rounded-[24px] sm:rounded-[28px] overflow-hidden bg-[#141D17] shadow-[0_20px_48px_-18px_rgba(16,42,26,0.4)] flex items-center">
           {/* Left Warm Restaurant Table & Flowers Photo */}
           <img
             src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1300&h=550&fit=crop&q=85"
@@ -162,13 +162,13 @@ function CalllLayout() {
             className="absolute inset-0 w-full h-full object-cover object-left"
           />
 
-          {/* Smooth Forest-Green Gradient Overlay */}
+          {/* Subtle dark readability scrim only behind right-side text */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "linear-gradient(270deg, #12281A 0%, rgba(18, 40, 26, 0.94) 36%, rgba(18, 40, 26, 0.72) 56%, rgba(18, 40, 26, 0.18) 80%, rgba(10, 22, 14, 0.12) 100%)",
+                "linear-gradient(270deg, rgba(14, 24, 18, 0.88) 0%, rgba(14, 24, 18, 0.62) 28%, rgba(14, 24, 18, 0.18) 48%, rgba(0, 0, 0, 0) 68%)",
             }}
           />
 
@@ -177,7 +177,7 @@ function CalllLayout() {
             aria-hidden="true"
             viewBox="0 0 180 240"
             fill="none"
-            className="pointer-events-none hidden sm:block absolute bottom-0 right-0 h-full w-44 opacity-30"
+            className="pointer-events-none hidden sm:block absolute bottom-0 right-0 h-full w-44 opacity-20"
           >
             <path
               d="M175 240C132 200 112 146 124 88C162 118 186 172 175 240Z"

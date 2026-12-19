@@ -217,7 +217,7 @@ function AboutLayout() {
     <main className="relative z-10 w-full max-w-[1320px] mx-auto px-4 sm:px-6 pt-4 sm:pt-5 flex flex-col gap-10 sm:gap-12">
       {/* ================= 1. HERO BANNER ================= */}
       <section className="w-full">
-        <div className="relative w-full min-h-[275px] sm:min-h-[320px] lg:min-h-[345px] rounded-[24px] sm:rounded-[28px] overflow-hidden bg-[#13291B] shadow-[0_20px_48px_-18px_rgba(16,42,26,0.42)] flex items-center">
+        <div className="relative w-full min-h-[275px] sm:min-h-[320px] lg:min-h-[345px] rounded-[24px] sm:rounded-[28px] overflow-hidden bg-[#141D17] shadow-[0_20px_48px_-18px_rgba(16,42,26,0.4)] flex items-center">
           {/* Left Gourmet Steak & Cherry Tomatoes Photo */}
           <img
             src="/styles/footer-steak.jpg"
@@ -228,13 +228,13 @@ function AboutLayout() {
             className="absolute inset-0 w-full h-full object-cover object-left"
           />
 
-          {/* Smooth Forest-Green Gradient Overlay */}
+          {/* Subtle dark readability scrim only behind right-side text */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "linear-gradient(270deg, #12281A 0%, rgba(18, 40, 26, 0.94) 38%, rgba(18, 40, 26, 0.72) 58%, rgba(18, 40, 26, 0.16) 80%, rgba(10, 22, 14, 0.1) 100%)",
+                "linear-gradient(270deg, rgba(14, 24, 18, 0.88) 0%, rgba(14, 24, 18, 0.62) 28%, rgba(14, 24, 18, 0.18) 48%, rgba(0, 0, 0, 0) 68%)",
             }}
           />
 
@@ -243,7 +243,7 @@ function AboutLayout() {
             aria-hidden="true"
             viewBox="0 0 200 280"
             fill="none"
-            className="pointer-events-none hidden sm:block absolute bottom-0 right-0 h-full w-48 opacity-30"
+            className="pointer-events-none hidden sm:block absolute bottom-0 right-0 h-full w-48 opacity-20"
           >
             <path
               d="M195 275C142 230 120 170 132 105C175 135 202 195 195 275Z"

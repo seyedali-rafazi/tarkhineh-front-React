@@ -203,7 +203,7 @@ export default function RestaurantsPage() {
             className="pointer-events-none hidden sm:block absolute -bottom-8 -right-4 lg:-bottom-10 lg:-right-5 w-28 lg:w-36 rotate-[-12deg] z-20 drop-shadow-[0_12px_18px_rgba(12,26,18,0.28)] select-none"
           />
 
-          <div className="relative w-full min-h-[275px] sm:min-h-[310px] lg:min-h-[335px] rounded-[24px] sm:rounded-[28px] overflow-hidden bg-[#13291B] shadow-[0_20px_48px_-18px_rgba(16,42,26,0.42)] flex items-center">
+          <div className="relative w-full min-h-[275px] sm:min-h-[310px] lg:min-h-[335px] rounded-[24px] sm:rounded-[28px] overflow-hidden bg-[#141D17] shadow-[0_20px_48px_-18px_rgba(16,42,26,0.4)] flex items-center">
             {/* Left Kebab & Saffron Rice Photo */}
             <img
               src="/styles/restaurants-hero.jpg"
@@ -214,13 +214,13 @@ export default function RestaurantsPage() {
               className="absolute inset-0 w-full h-full object-cover object-left"
             />
 
-            {/* Smooth Forest-Green Gradient Overlay */}
+            {/* Subtle dark readability scrim only behind right-side text */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0"
               style={{
                 background:
-                  "linear-gradient(270deg, #12281A 0%, rgba(18, 40, 26, 0.94) 36%, rgba(18, 40, 26, 0.72) 56%, rgba(18, 40, 26, 0.2) 78%, rgba(10, 22, 14, 0.14) 100%)",
+                  "linear-gradient(270deg, rgba(14, 24, 18, 0.88) 0%, rgba(14, 24, 18, 0.62) 28%, rgba(14, 24, 18, 0.18) 48%, rgba(0, 0, 0, 0) 68%)",
               }}
             />
 
