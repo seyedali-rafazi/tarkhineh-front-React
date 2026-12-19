@@ -15,7 +15,7 @@ function FillFavourit({ favourits }: FillFavouritProps) {
       {favourits.map((favourit) => (
         <div
           key={favourit._id}
-          className="flex flex-col gap-4 border border-rose-100 rounded-lg"
+          className="flex flex-col gap-4 border border-[#DCE6DF] rounded-lg"
         >
           <div className="max-h-36">
             <img

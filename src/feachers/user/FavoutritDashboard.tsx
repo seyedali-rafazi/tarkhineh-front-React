@@ -77,7 +77,7 @@ function FavoutritDashboard() {
             <div key={categoryGroup.id}>
               <button
                 onClick={() => handleClick(categoryGroup.category)}
-                className={`bg-rose-100 px-2 py-1.5 rounded-full flex items-center text-xs gap-2 text-secondery-600 ${
+                className={`bg-[#EDF3EE] px-2 py-1.5 rounded-full flex items-center text-xs gap-2 text-[#1F5337] hover:bg-[#DCEAE0] transition-colors ${
                   categoryGroup.url === currentSearch
                     ? "bg-tint-100 text-tint-600 duration-300"
                     : ""

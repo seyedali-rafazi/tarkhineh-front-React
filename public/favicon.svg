@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E5236"/>
+      <stop offset="100%" stop-color="#102C1C"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="24" y1="16" x2="40" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0CF72"/>
+      <stop offset="100%" stop-color="#C89B3C"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="44" y1="18" x2="56" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#79C486"/>
+      <stop offset="100%" stop-color="#4B9259"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded dark forest badge -->
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+
+  <!-- Subtle house roof framing the cloche -->
+  <path
+    d="M11 31L32 13L53 31"
+    stroke="#E8F3EB"
+    stroke-width="3.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Golden steam wisps -->
+  <path
+    d="M29.5 31C27.5 28.2 31.5 26 29.5 22.8"
+    stroke="url(#gold)"
+    stroke-width="2.4"
+    stroke-linecap="round"
+  />
+  <path
+    d="M35.5 31C33.8 28.5 37.2 26.5 35.5 23.8"
+    stroke="url(#gold)"
+    stroke-width="2.2"
+    stroke-linecap="round"
+  />
+
+  <!-- Food cloche dome -->
+  <circle cx="32" cy="34.2" r="2.2" fill="url(#gold)"/>
+  <path
+    d="M17 45.5C17 38.8 23.7 35 32 35C40.3 35 47 38.8 47 45.5H17Z"
+    fill="#F5F7F3"
+  />
+  <path
+    d="M21.5 42.5C22.9 39.6 25.8 38.1 28.8 37.6"
+    stroke="#79C486"
+    stroke-width="2"
+    stroke-linecap="round"
+    opacity="0.7"
+  />
+
+  <!-- Serving plate base -->
+  <rect x="13" y="47" width="38" height="4" rx="2" fill="url(#gold)"/>
+
+  <!-- Fresh leaf accent -->
+  <path
+    d="M47.5 22C51.5 18.8 55 18 55 18C55 18 54.5 22.8 51.2 25.5C49 27.3 46.8 27 46.8 27C46.8 27 45.7 23.5 47.5 22Z"
+    fill="url(#leaf)"
+  />
+</svg>

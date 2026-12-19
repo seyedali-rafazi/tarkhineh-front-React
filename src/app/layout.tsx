@@ -6,6 +6,11 @@ import Providers from "./providers";
 export const metadata: Metadata = {
   title: "ایران خانه | Iran Khaneh",
   description: "ایران خانه — جستجو، مقایسه و سفارش آنلاین از بهترین رستوران‌ها",
+  icons: {
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+    shortcut: "/favicon.svg",
+    apple: "/favicon.svg",
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -7,6 +7,12 @@ export type RestaurantCategoryId =
   | "persian"
   | "kebab"
   | "fastfood"
+  | "pizza"
+  | "burger"
+  | "sandwich"
+  | "fried"
+  | "cafe"
+  | "salad"
   | "other";
 
 export interface RestaurantCategoryItem {
@@ -39,51 +45,80 @@ export const RESTAURANT_CATEGORIES: RestaurantCategoryItem[] = [
   {
     id: "seafood",
     label: "دریایی",
-    image:
-      "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?w=240&h=240&fit=crop&q=80",
-    fallbackImage: "/styles/main.png",
+    image: "/images/categories/seafood.jpg",
+    fallbackImage: "/images/categories/seafood.jpg",
   },
   {
     id: "international",
     label: "بین‌المللی",
-    image:
-      "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=240&h=240&fit=crop&q=80",
-    fallbackImage: "/styles/apitizer.png",
+    image: "/images/categories/international.jpg",
+    fallbackImage: "/images/categories/international.jpg",
   },
   {
     id: "mediterranean",
     label: "مدیترانه‌ای",
-    image:
-      "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=240&h=240&fit=crop&q=80",
-    fallbackImage: "/styles/apitizer.png",
+    image: "/images/categories/mediterranean.jpg",
+    fallbackImage: "/images/categories/mediterranean.jpg",
   },
   {
     id: "italian",
     label: "ایتالیایی",
-    image:
-      "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=240&h=240&fit=crop&q=80",
-    fallbackImage: "/styles/main.png",
+    image: "/images/categories/italian.jpg",
+    fallbackImage: "/images/categories/italian.jpg",
   },
   {
     id: "persian",
     label: "ایرانی",
-    image:
-      "https://images.unsplash.com/photo-1547592180-85f173990554?w=240&h=240&fit=crop&q=80",
-    fallbackImage: "/styles/main.png",
+    image: "/images/categories/persian.jpg",
+    fallbackImage: "/images/categories/persian.jpg",
   },
   {
     id: "kebab",
     label: "کباب و کبابی",
-    image:
-      "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=240&h=240&fit=crop&q=80",
-    fallbackImage: "/styles/main.png",
+    image: "/images/categories/kebab.jpg",
+    fallbackImage: "/images/categories/kebab.jpg",
   },
   {
     id: "fastfood",
     label: "فست‌فود",
-    image:
-      "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=240&h=240&fit=crop&q=80",
-    fallbackImage: "/styles/main.png",
+    image: "/images/categories/fastfood.jpg",
+    fallbackImage: "/images/categories/fastfood.jpg",
+  },
+  {
+    id: "pizza",
+    label: "پیتزا",
+    image: "/images/categories/pizza.jpg",
+    fallbackImage: "/images/categories/pizza.jpg",
+  },
+  {
+    id: "burger",
+    label: "برگر",
+    image: "/images/categories/burger.jpg",
+    fallbackImage: "/images/categories/burger.jpg",
+  },
+  {
+    id: "sandwich",
+    label: "ساندویچ",
+    image: "/images/categories/sandwich.jpg",
+    fallbackImage: "/images/categories/sandwich.jpg",
+  },
+  {
+    id: "fried",
+    label: "سوخاری",
+    image: "/images/categories/fried.jpg",
+    fallbackImage: "/images/categories/fried.jpg",
+  },
+  {
+    id: "salad",
+    label: "سالاد و رژیمی",
+    image: "/images/categories/salad.jpg",
+    fallbackImage: "/images/categories/salad.jpg",
+  },
+  {
+    id: "cafe",
+    label: "کافه و صبحانه",
+    image: "/images/categories/cafe.jpg",
+    fallbackImage: "/images/categories/cafe.jpg",
   },
 ];
 
@@ -92,9 +127,16 @@ export const SIDEBAR_FOOD_TYPES: {
   label: string;
 }[] = [
   { id: "persian", label: "ایرانی" },
+  { id: "kebab", label: "کباب و کبابی" },
   { id: "italian", label: "ایتالیایی" },
+  { id: "pizza", label: "پیتزا" },
+  { id: "burger", label: "برگر" },
   { id: "fastfood", label: "فست‌فود" },
+  { id: "sandwich", label: "ساندویچ" },
+  { id: "fried", label: "سوخاری" },
   { id: "seafood", label: "دریایی" },
+  { id: "salad", label: "سالاد و رژیمی" },
+  { id: "cafe", label: "کافه و صبحانه" },
   { id: "mediterranean", label: "مدیترانه‌ای" },
   { id: "other", label: "سایر موارد" },
 ];

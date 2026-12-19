@@ -1,18 +1,21 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import {
   CITIES_LIST,
   RESTAURANT_CATEGORIES,
-  RESTAURANTS_DATA,
   SIDEBAR_FOOD_TYPES,
   type RestaurantCategoryId,
 } from "../../data/restaurants";
+import type {
+  CrawledRestaurant,
+  CrawlerResponse,
+} from "../../lib/crawler/types";
 import Footer from "../../ui/Footer";
 
-type SortOption = "popular" | "rating" | "cheapest" | "expensive";
+type SortOption = "default" | "popular" | "rating" | "cheapest" | "expensive";
 
 function toPersianDigits(num: number | string): string {
   return String(num).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
@@ -41,29 +44,206 @@ function StarRow({ count }: { count: number }) {
 }
 
 export default function RestaurantsPage() {
+  const [restaurants, setRestaurants] = useState<CrawledRestaurant[]>([]);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [isCrawling, setIsCrawling] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [snappfoodPage, setSnappfoodPage] = useState(0);
+  const [snappfoodTotal, setSnappfoodTotal] = useState(0);
+  const [snappfoodHasMore, setSnappfoodHasMore] = useState(false);
+  const [tapsifoodPage, setTapsifoodPage] = useState(0);
+  const [tapsifoodTotal, setTapsifoodTotal] = useState(0);
+  const [tapsifoodHasMore, setTapsifoodHasMore] = useState(false);
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] =
     useState<RestaurantCategoryId>("all");
   const [selectedFoodTypes, setSelectedFoodTypes] = useState<
     Exclude<RestaurantCategoryId, "all">[]
   >([]);
-  const [maxPrice, setMaxPrice] = useState<number>(500000);
+  const [maxPrice, setMaxPrice] = useState<number>(3500000);
   const [minRating, setMinRating] = useState<number>(0);
   const [selectedCity, setSelectedCity] = useState<string>("همه شهرها");
-  const [sortBy, setSortBy] = useState<SortOption>("popular");
+  const [sortBy, setSortBy] = useState<SortOption>("default");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const [favorites, setFavorites] = useState<number[]>([]);
-  const [bookmarks, setBookmarks] = useState<number[]>([]);
+  const [, setCurrentPage] = useState<number>(1);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [bookmarks, setBookmarks] = useState<string[]>([]);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const categoryStripRef = useRef<HTMLDivElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const loadingMoreRef = useRef(false);
+
+  const markImageBroken = (id: string) => {
+    setBrokenImages((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  };
+
+  const fetchFromCrawler = useCallback(async (refresh = false) => {
+    setIsCrawling(true);
+    try {
+      const res = await fetch(
+        `/api/crawler/restaurants${refresh ? "?refresh=true" : ""}`,
+        { cache: "no-store" }
+      );
+      if (!res.ok) {
+        throw new Error("دریافت اطلاعات از کرالر ناموفق بود");
+      }
+      const data = (await res.json()) as CrawlerResponse;
+      if (Array.isArray(data.restaurants)) {
+        setRestaurants(data.restaurants);
+      }
+      setSnappfoodPage(data.snappfoodPage ?? 0);
+      setSnappfoodTotal(data.snappfoodTotal ?? 0);
+      setSnappfoodHasMore(Boolean(data.snappfoodHasMore));
+      setTapsifoodPage(data.tapsifoodPage ?? 0);
+      setTapsifoodTotal(data.tapsifoodTotal ?? 0);
+      setTapsifoodHasMore(Boolean(data.tapsifoodHasMore));
+      if (refresh) {
+        toast.success(
+          `${toPersianDigits(data.totalCount)} رستوران دریافت شد`
+        );
+      }
+    } catch (err) {
+      if (refresh) {
+        toast.error(
+          err instanceof Error ? err.message : "خطا در اجرای کرالر"
+        );
+      }
+    } finally {
+      setIsCrawling(false);
+      setHasLoaded(true);
+    }
+  }, []);
+
+  const hasMoreAny = snappfoodHasMore || tapsifoodHasMore;
+  const totalExternalAvailable = snappfoodTotal + tapsifoodTotal;
+
+  const loadMoreRestaurants = useCallback(async () => {
+    if (loadingMoreRef.current || !hasMoreAny || isCrawling) return;
+    loadingMoreRef.current = true;
+    setIsLoadingMore(true);
+
+    const tasks: Promise<void>[] = [];
+    const newItems: CrawledRestaurant[] = [];
+
+    if (tapsifoodHasMore) {
+      const nextTfPage = tapsifoodPage + 1;
+      tasks.push(
+        fetch(`/api/crawler/tapsifood?page=${nextTfPage}&pageSize=12`, {
+          cache: "no-store",
+        })
+          .then(async (res) => {
+            if (!res.ok) throw new Error("خطا در دریافت از تپسی‌فود");
+            const data = (await res.json()) as {
+              restaurants: CrawledRestaurant[];
+              total: number;
+              page: number;
+              hasMore: boolean;
+            };
+            if (Array.isArray(data.restaurants)) {
+              newItems.push(...data.restaurants);
+            }
+            setTapsifoodPage(data.page ?? nextTfPage);
+            setTapsifoodTotal(data.total ?? tapsifoodTotal);
+            setTapsifoodHasMore(Boolean(data.hasMore));
+          })
+          .catch(() => {
+            setTapsifoodHasMore(false);
+          })
+      );
+    }
+
+    if (snappfoodHasMore) {
+      const nextSfPage = snappfoodPage + 1;
+      tasks.push(
+        fetch(`/api/crawler/snappfood?page=${nextSfPage}&pageSize=12`, {
+          cache: "no-store",
+        })
+          .then(async (res) => {
+            if (!res.ok) throw new Error("خطا در دریافت از اسنپ‌فود");
+            const data = (await res.json()) as {
+              restaurants: CrawledRestaurant[];
+              total: number;
+              page: number;
+              hasMore: boolean;
+            };
+            if (Array.isArray(data.restaurants)) {
+              newItems.push(...data.restaurants);
+            }
+            setSnappfoodPage(data.page ?? nextSfPage);
+            setSnappfoodTotal(data.total ?? snappfoodTotal);
+            setSnappfoodHasMore(Boolean(data.hasMore));
+          })
+          .catch(() => {
+            setSnappfoodHasMore(false);
+          })
+      );
+    }
+
+    try {
+      await Promise.all(tasks);
+      if (newItems.length > 0) {
+        setRestaurants((prev) => {
+          const seen = new Set(prev.map((r) => r.slug));
+          const merged = [...prev];
+          for (const item of newItems) {
+            if (!seen.has(item.slug)) {
+              seen.add(item.slug);
+              merged.push(item);
+            }
+          }
+          return merged;
+        });
+      }
+    } finally {
+      loadingMoreRef.current = false;
+      setIsLoadingMore(false);
+    }
+  }, [
+    hasMoreAny,
+    isCrawling,
+    tapsifoodHasMore,
+    tapsifoodPage,
+    tapsifoodTotal,
+    snappfoodHasMore,
+    snappfoodPage,
+    snappfoodTotal,
+  ]);
+
+  useEffect(() => {
+    fetchFromCrawler(false);
+  }, [fetchFromCrawler]);
+
+  // Infinite scroll sentinel observer
+  useEffect(() => {
+    if (!hasLoaded || !hasMoreAny) return;
+
+    const target = sentinelRef.current;
+    if (!target) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          loadMoreRestaurants();
+        }
+      },
+      { rootMargin: "420px" }
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasLoaded, hasMoreAny, loadMoreRestaurants]);
 
   const scrollCategories = (direction: "left" | "right") => {
-    if (!categoryStripRef.current) return;
-    categoryStripRef.current.scrollBy({
-      left: direction === "left" ? -260 : 260,
+    const el = categoryStripRef.current;
+    if (!el) return;
+    const step = Math.max(260, Math.round(el.clientWidth * 0.65));
+    // In RTL containers, negative left scrolls forward (toward visually left items)
+    el.scrollBy({
+      left: direction === "left" ? -step : step,
       behavior: "smooth",
     });
   };
@@ -75,13 +255,13 @@ export default function RestaurantsPage() {
     setCurrentPage(1);
   };
 
-  const toggleFavorite = (id: number) => {
+  const toggleFavorite = (id: string) => {
     setFavorites((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
 
-  const toggleBookmark = (id: number) => {
+  const toggleBookmark = (id: string) => {
     setBookmarks((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
@@ -91,7 +271,7 @@ export default function RestaurantsPage() {
     searchQuery.trim().length > 0 ||
     activeCategory !== "all" ||
     selectedFoodTypes.length > 0 ||
-    maxPrice < 500000 ||
+    maxPrice < 3500000 ||
     minRating > 0 ||
     selectedCity !== "همه شهرها";
 
@@ -99,14 +279,22 @@ export default function RestaurantsPage() {
     setSearchQuery("");
     setActiveCategory("all");
     setSelectedFoodTypes([]);
-    setMaxPrice(500000);
+    setMaxPrice(3500000);
     setMinRating(0);
     setSelectedCity("همه شهرها");
     setCurrentPage(1);
   };
 
+  const availableCities = useMemo(() => {
+    const citySet = new Set<string>(CITIES_LIST);
+    restaurants.forEach((r) => {
+      if (r.location) citySet.add(r.location);
+    });
+    return Array.from(citySet);
+  }, [restaurants]);
+
   const filteredRestaurants = useMemo(() => {
-    let list = [...RESTAURANTS_DATA];
+    let list = [...restaurants];
 
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
@@ -114,6 +302,7 @@ export default function RestaurantsPage() {
         (r) =>
           r.name.toLowerCase().includes(q) ||
           r.location.toLowerCase().includes(q) ||
+          r.sourceLabel.toLowerCase().includes(q) ||
           r.tags.some((t) => t.toLowerCase().includes(q))
       );
     }
@@ -128,7 +317,7 @@ export default function RestaurantsPage() {
       );
     }
 
-    if (maxPrice < 500000) {
+    if (maxPrice < 3500000) {
       list = list.filter((r) => r.avgPrice <= maxPrice);
     }
 
@@ -153,13 +342,17 @@ export default function RestaurantsPage() {
         list.sort((a, b) => b.avgPrice - a.avgPrice);
         break;
       case "popular":
-      default:
         list.sort((a, b) => b.reviewsCount - a.reviewsCount);
+        break;
+      case "default":
+      default:
+        // Preserve exact fetch/append order for infinite scroll
         break;
     }
 
     return list;
   }, [
+    restaurants,
     searchQuery,
     activeCategory,
     selectedFoodTypes,
@@ -169,18 +362,45 @@ export default function RestaurantsPage() {
     sortBy,
   ]);
 
-  const itemsPerPage = 9;
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredRestaurants.length / itemsPerPage)
-  );
-  const safePage = Math.min(currentPage, totalPages);
-  const paginatedRestaurants = filteredRestaurants.slice(
-    (safePage - 1) * itemsPerPage,
-    safePage * itemsPerPage
-  );
+  // Show all loaded restaurants continuously for true infinite scroll
+  const paginatedRestaurants = filteredRestaurants;
+  const displayedCount = filteredRestaurants.length;
 
-  const displayedCount = hasActiveFilters ? filteredRestaurants.length : 168;
+  // Automatically fetch up to 4 additional batches when a filter has 0 matches so far
+  const autoFetchAttemptsRef = useRef(0);
+  const filterKey = `${activeCategory}|${selectedFoodTypes.join(",")}|${searchQuery.trim()}`;
+  const lastFilterKeyRef = useRef(filterKey);
+
+  useEffect(() => {
+    if (lastFilterKeyRef.current !== filterKey) {
+      lastFilterKeyRef.current = filterKey;
+      autoFetchAttemptsRef.current = 0;
+    }
+  }, [filterKey]);
+
+  useEffect(() => {
+    if (
+      !hasLoaded ||
+      isCrawling ||
+      isLoadingMore ||
+      !hasMoreAny ||
+      !hasActiveFilters
+    ) {
+      return;
+    }
+    if (filteredRestaurants.length === 0 && autoFetchAttemptsRef.current < 4) {
+      autoFetchAttemptsRef.current += 1;
+      loadMoreRestaurants();
+    }
+  }, [
+    hasLoaded,
+    isCrawling,
+    isLoadingMore,
+    hasMoreAny,
+    hasActiveFilters,
+    filteredRestaurants.length,
+    loadMoreRestaurants,
+  ]);
 
   const handleApplyFilters = () => {
     setCurrentPage(1);
@@ -188,7 +408,7 @@ export default function RestaurantsPage() {
     toast.success("فیلترها با موفقیت اعمال شد");
   };
 
-  const pricePercent = ((maxPrice - 50000) / (500000 - 50000)) * 100;
+  const pricePercent = ((maxPrice - 100000) / (3500000 - 100000)) * 100;
 
   return (
     <div className="w-full min-h-screen bg-[#F7F7F2] relative overflow-x-clip flex flex-col">
@@ -346,7 +566,7 @@ export default function RestaurantsPage() {
 
             <div
               ref={categoryStripRef}
-              className="flex-1 flex items-center justify-start lg:justify-between gap-3 sm:gap-4 overflow-x-auto no-scrollbar py-1.5 px-1"
+              className="flex-1 flex items-center justify-start gap-3 sm:gap-3.5 overflow-x-auto no-scrollbar py-1.5 px-1 scroll-smooth"
             >
               {RESTAURANT_CATEGORIES.map((cat) => {
                 const isActive = activeCategory === cat.id;
@@ -377,7 +597,7 @@ export default function RestaurantsPage() {
                         onError={(e) => {
                           e.currentTarget.src = cat.fallbackImage;
                         }}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover scale-[1.32] transition-transform duration-200 group-hover:scale-[1.42]"
                       />
                     </div>
                     <span
@@ -551,7 +771,7 @@ export default function RestaurantsPage() {
                 <h3 className="text-[13.5px] font-bold text-[#1E2520]">
                   محدوده قیمت
                 </h3>
-                {maxPrice < 500000 && (
+                {maxPrice < 3500000 && (
                   <span className="text-[11px] font-semibold text-[#1F5337]">
                     تا {formatPriceToman(maxPrice)}
                   </span>
@@ -567,9 +787,9 @@ export default function RestaurantsPage() {
                 </div>
                 <input
                   type="range"
-                  min={50000}
-                  max={500000}
-                  step={25000}
+                  min={100000}
+                  max={3500000}
+                  step={100000}
                   value={maxPrice}
                   onChange={(e) => {
                     setMaxPrice(Number(e.target.value));
@@ -585,8 +805,8 @@ export default function RestaurantsPage() {
               </div>
 
               <div className="flex items-center justify-between text-[11px] text-[#666E69] mt-1">
-                <span>۵۰,۰۰۰ تومان</span>
-                <span>+۵۰۰,۰۰۰ تومان</span>
+                <span>۱۰۰,۰۰۰ تومان</span>
+                <span>+۳,۵۰۰,۰۰۰ تومان</span>
               </div>
             </div>
 
@@ -597,9 +817,9 @@ export default function RestaurantsPage() {
               </h3>
               <div className="flex flex-col gap-2">
                 {[
-                  { value: 5, label: "5", stars: 5 },
-                  { value: 4, label: "4+", stars: 4 },
-                  { value: 3, label: "3+", stars: 3 },
+                  { value: 5, label: "۵", stars: 5 },
+                  { value: 4, label: "۴+", stars: 4 },
+                  { value: 3, label: "۳+", stars: 3 },
                 ].map((row) => {
                   const active = minRating === row.value;
                   return (
@@ -669,7 +889,7 @@ export default function RestaurantsPage() {
                   aria-label="انتخاب موقعیت مکانی"
                   className="w-full appearance-none rounded-xl border border-[#E2E4DC] bg-white pr-9 pl-8 py-2.5 text-[12.5px] text-[#2A312D] focus:border-[#1F5337] focus:outline-none cursor-pointer"
                 >
-                  {CITIES_LIST.map((city) => (
+                  {availableCities.map((city) => (
                     <option key={city} value={city}>
                       {city}
                     </option>
@@ -716,7 +936,7 @@ export default function RestaurantsPage() {
             </button>
           </aside>
 
-          {/* LEFT MAIN COLUMN (in RTL): SORT BAR + GRID + PAGINATION */}
+          {/* LEFT MAIN COLUMN (in RTL): SORT BAR + GRID + INFINITE SCROLL */}
           <div className="flex-1 min-w-0 w-full flex flex-col">
             {/* Toolbar: View Switcher + Results Count + Sort Dropdown */}
             <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3 border-b border-[#EAEAE2]/80">
@@ -772,11 +992,25 @@ export default function RestaurantsPage() {
                 </div>
 
                 <span className="text-[13px] font-medium text-[#3F4843]">
-                  تعداد نتایج:{" "}
+                  نمایش:{" "}
                   <strong className="font-bold text-[#1E2520]">
                     {toPersianDigits(displayedCount)}
                   </strong>{" "}
                   رستوران
+                  {totalExternalAvailable > 0 && (
+                    <span className="text-[11.5px] text-[#6F7872] mr-1">
+                      (از بیش از{" "}
+                      {toPersianDigits(
+                        totalExternalAvailable +
+                          restaurants.filter(
+                            (r) =>
+                              r.source !== "snappfood" &&
+                              r.source !== "tapsifood"
+                          ).length
+                      )}{" "}
+                      رستوران فعال)
+                    </span>
+                  )}
                 </span>
               </div>
 
@@ -792,6 +1026,7 @@ export default function RestaurantsPage() {
                     aria-label="مرتب‌سازی رستوران‌ها"
                     className="appearance-none rounded-xl bg-white border border-[#E5E6DE] pr-3.5 pl-8 py-2 text-[12.5px] font-medium text-[#1E2520] focus:border-[#1F5337] focus:outline-none cursor-pointer shadow-xs"
                   >
+                    <option value="default">ترتیب دریافت (پیش‌فرض)</option>
                     <option value="popular">پربازدیدترین</option>
                     <option value="rating">بیشترین امتیاز</option>
                     <option value="cheapest">ارزان‌ترین</option>
@@ -816,22 +1051,72 @@ export default function RestaurantsPage() {
             </div>
 
             {/* Restaurant Cards Grid or List */}
-            {paginatedRestaurants.length === 0 ? (
+            {!hasLoaded ||
+            isCrawling ||
+            (paginatedRestaurants.length === 0 && isLoadingMore) ||
+            (paginatedRestaurants.length === 0 &&
+              hasActiveFilters &&
+              hasMoreAny &&
+              autoFetchAttemptsRef.current < 4) ? (
+              <div className="flex flex-col gap-4">
+                {hasActiveFilters && hasLoaded && (
+                  <div className="flex items-center justify-center gap-2 rounded-2xl bg-white border border-[#E7E7DF] py-3 px-4 text-[12.5px] font-medium text-[#1F5337]">
+                    <span className="w-3.5 h-3.5 rounded-full border-2 border-[#1F5337] border-t-transparent animate-spin" />
+                    <span>
+                      در حال دریافت و جستجو در رستوران‌های بیشتر برای این دسته...
+                    </span>
+                  </div>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                  {Array.from({ length: 6 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-[20px] bg-white border border-[#ECECE4] overflow-hidden animate-pulse"
+                    >
+                      <div className="h-44 sm:h-48 w-full bg-[#E6E8E2]" />
+                      <div className="p-4 flex flex-col gap-3">
+                        <div className="h-4 w-2/3 rounded bg-[#E6E8E2]" />
+                        <div className="h-3 w-1/2 rounded bg-[#ECEEE9]" />
+                        <div className="flex gap-2 mt-2">
+                          <div className="h-5 w-16 rounded-full bg-[#ECEEE9]" />
+                          <div className="h-5 w-16 rounded-full bg-[#ECEEE9]" />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : paginatedRestaurants.length === 0 ? (
               <div className="rounded-[22px] bg-white border border-[#EAEAE2] py-16 px-6 text-center flex flex-col items-center justify-center gap-3">
                 <p className="text-[16px] font-bold text-[#1E2520]">
                   رستورانی با این فیلترها پیدا نشد
                 </p>
                 <p className="text-xs text-[#737B76]">
-                  فیلترها یا عبارت جستجو را تغییر دهید تا گزینه‌های بیشتری
-                  ببینید.
+                  {hasMoreAny
+                    ? "در رستوران‌های لودشده موردی یافت نشد. می‌توانید صفحات بیشتری را بررسی کنید یا فیلتر را تغییر دهید."
+                    : "فیلترها یا عبارت جستجو را تغییر دهید تا گزینه‌های بیشتری ببینید."}
                 </p>
-                <button
-                  type="button"
-                  onClick={resetAllFilters}
-                  className="mt-2 rounded-full bg-[#1F5337] text-white px-5 py-2 text-xs font-semibold hover:bg-[#19442D] transition-colors"
-                >
-                  پاک کردن فیلترها
-                </button>
+                <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                  {hasMoreAny && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        autoFetchAttemptsRef.current = 0;
+                        loadMoreRestaurants();
+                      }}
+                      className="rounded-full border border-[#1F5337] text-[#1F5337] hover:bg-[#EBF4EE] px-5 py-2 text-xs font-semibold transition-colors"
+                    >
+                      جستجو در رستوران‌های بیشتر
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={resetAllFilters}
+                    className="rounded-full bg-[#1F5337] text-white px-5 py-2 text-xs font-semibold hover:bg-[#19442D] transition-colors"
+                  >
+                    پاک کردن فیلترها
+                  </button>
+                </div>
               </div>
             ) : (
               <div
@@ -844,6 +1129,27 @@ export default function RestaurantsPage() {
                 {paginatedRestaurants.map((restaurant) => {
                   const isFav = favorites.includes(restaurant.id);
                   const isSaved = bookmarks.includes(restaurant.id);
+                  const detailHref = `/restaurants/${encodeURIComponent(restaurant.slug)}`;
+
+                  const cardImageInner =
+                    restaurant.image && !brokenImages[restaurant.id] ? (
+                      <img
+                        src={restaurant.image}
+                        alt={restaurant.name}
+                        loading="lazy"
+                        onError={() => markImageBroken(restaurant.id)}
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-[#1F5337] to-[#2F6D4B] flex flex-col items-center justify-center p-4 text-center text-white/90">
+                        <span className="text-[11px] font-semibold opacity-80">
+                          {restaurant.sourceLabel}
+                        </span>
+                        <span className="mt-1 text-[14px] font-bold line-clamp-2">
+                          {restaurant.name}
+                        </span>
+                      </div>
+                    );
 
                   return (
                     <article
@@ -862,15 +1168,8 @@ export default function RestaurantsPage() {
                             : "h-44 sm:h-48 w-full"
                         }`}
                       >
-                        <Link href={restaurant.href} className="block w-full h-full">
-                          <img
-                            src={restaurant.image}
-                            alt={restaurant.name}
-                            onError={(e) => {
-                              e.currentTarget.src = restaurant.fallbackImage;
-                            }}
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                          />
+                        <Link href={detailHref} className="block w-full h-full">
+                          {cardImageInner}
                         </Link>
 
                         {/* Top-Right Rating Pill */}
@@ -883,7 +1182,14 @@ export default function RestaurantsPage() {
                           >
                             <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.955a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.368 2.447a1 1 0 00-.364 1.118l1.287 3.955c.3.921-.755 1.688-1.54 1.118l-3.368-2.447a1 1 0 00-1.176 0l-3.368 2.447c-.784.57-1.838-.197-1.539-1.118l1.286-3.955a1 1 0 00-.363-1.118L2.063 9.382c-.784-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.286-3.955z" />
                           </svg>
-                          <span>{restaurant.rating.toFixed(1)}</span>
+                          <span>
+                            {toPersianDigits(restaurant.rating.toFixed(1))}
+                          </span>
+                        </div>
+
+                        {/* Bottom-Right Source Badge */}
+                        <div className="absolute bottom-2.5 right-2.5 rounded-full bg-white/92 backdrop-blur-sm border border-white/60 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#1F5337] shadow-sm">
+                          {restaurant.sourceLabel}
                         </div>
 
                         {/* Top-Left Favorite Heart Button */}
@@ -893,7 +1199,7 @@ export default function RestaurantsPage() {
                           aria-label="افزودن به علاقه‌مندی‌ها"
                           className={`absolute top-3 left-3 w-8 h-8 rounded-full backdrop-blur-sm flex items-center justify-center transition-all duration-200 ${
                             isFav
-                              ? "bg-[#E11D48] text-white"
+                              ? "bg-[#1F5337] text-white shadow-sm"
                               : "bg-[#151F18]/55 text-white hover:bg-[#151F18]/80"
                           }`}
                         >
@@ -918,26 +1224,41 @@ export default function RestaurantsPage() {
                       <div className="p-4 flex flex-col justify-between flex-1">
                         <div>
                           <Link
-                            href={restaurant.href}
+                            href={detailHref}
                             className="block text-[15.5px] font-extrabold text-[#1E2520] group-hover:text-[#1F5337] transition-colors leading-snug"
                           >
                             {restaurant.name}
                           </Link>
 
-                          <div className="mt-1.5 flex items-center gap-1 text-[12px] text-[#737B76]">
-                            <svg
-                              viewBox="0 0 20 20"
-                              fill="currentColor"
-                              className="w-3.5 h-3.5 text-[#5D6B62] shrink-0"
-                              aria-hidden="true"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M9.69 18.933l.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 00.281-.14c.186-.096.446-.24.757-.433.62-.384 1.445-.966 2.274-1.765C15.302 14.988 17 12.493 17 9A7 7 0 103 9c0 3.492 1.698 5.988 3.355 7.584a13.731 13.731 0 002.273 1.765 11.842 11.842 0 00.976.544l.062.029.018.008.006.003zM10 11.25a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                            <span>{restaurant.location}</span>
+                          <div className="mt-1.5 flex items-center justify-between gap-2 text-[12px] text-[#737B76]">
+                            <div className="flex items-center gap-1 min-w-0">
+                              <svg
+                                viewBox="0 0 20 20"
+                                fill="currentColor"
+                                className="w-3.5 h-3.5 text-[#5D6B62] shrink-0"
+                                aria-hidden="true"
+                              >
+                                <path
+                                  fillRule="evenodd"
+                                  d="M9.69 18.933l.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 00.281-.14c.186-.096.446-.24.757-.433.62-.384 1.445-.966 2.274-1.765C15.302 14.988 17 12.493 17 9A7 7 0 103 9c0 3.492 1.698 5.988 3.355 7.584a13.731 13.731 0 002.273 1.765 11.842 11.842 0 00.976.544l.062.029.018.008.006.003zM10 11.25a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z"
+                                  clipRule="evenodd"
+                                />
+                              </svg>
+                              <span className="truncate">{restaurant.location}</span>
+                            </div>
+                            {restaurant.menuItems.length > 0 ? (
+                              <span className="shrink-0 text-[11px] font-medium text-[#356247]">
+                                {toPersianDigits(restaurant.menuItems.length)} آیتم منو
+                              </span>
+                            ) : restaurant.source === "tapsifood" ? (
+                              <span className="shrink-0 text-[11px] font-medium text-[#356247]">
+                                مشاهده منو
+                              </span>
+                            ) : (
+                              <span className="shrink-0 text-[11px] font-medium text-[#356247]">
+                                مشاهده اطلاعات
+                              </span>
+                            )}
                           </div>
                         </div>
 
@@ -994,93 +1315,68 @@ export default function RestaurantsPage() {
               </div>
             )}
 
-            {/* Pagination Bar */}
-            {paginatedRestaurants.length > 0 && (
-              <nav
-                aria-label="صفحه‌بندی رستوران‌ها"
-                className="mt-8 flex items-center justify-center gap-2"
+            {/* Infinite Scroll Sentinel & Load More Status */}
+            {hasLoaded && (
+              <div
+                ref={sentinelRef}
+                className="mt-8 flex flex-col items-center justify-center gap-3 py-4"
               >
-                <button
-                  type="button"
-                  disabled={safePage === 1}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  aria-label="صفحه قبلی"
-                  className="w-9 h-9 rounded-full bg-white border border-[#E5E6DE] text-[#454E49] hover:border-[#1F5337] hover:text-[#1F5337] disabled:opacity-40 flex items-center justify-center transition-colors"
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    className="w-3.5 h-3.5"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M6 3.5L10.5 8L6 12.5"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </button>
+                  {isLoadingMore && (
+                    <div className="w-full grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 mb-2">
+                      {Array.from({ length: 3 }).map((_, idx) => (
+                        <div
+                          key={idx}
+                          className="rounded-[20px] bg-white border border-[#ECECE4] overflow-hidden animate-pulse"
+                        >
+                          <div className="h-44 w-full bg-[#E6E8E2]" />
+                          <div className="p-4 flex flex-col gap-3">
+                            <div className="h-4 w-2/3 rounded bg-[#E6E8E2]" />
+                            <div className="h-3 w-1/2 rounded bg-[#ECEEE9]" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
-                {Array.from({ length: totalPages }).map((_, idx) => {
-                  const pageNum = idx + 1;
-                  const isActive = safePage === pageNum;
-                  return (
-                    <button
-                      key={pageNum}
-                      type="button"
-                      onClick={() => setCurrentPage(pageNum)}
-                      className={`w-9 h-9 rounded-full text-[13px] font-semibold flex items-center justify-center transition-all ${
-                        isActive
-                          ? "bg-[#1F5337] text-white shadow-sm"
-                          : "bg-white border border-[#E5E6DE] text-[#4B534E] hover:border-[#1F5337] hover:text-[#1F5337]"
-                      }`}
-                    >
-                      {toPersianDigits(pageNum)}
-                    </button>
-                  );
-                })}
-
-                {!hasActiveFilters && (
-                  <>
-                    <span className="px-1 text-xs text-[#7B837E]">...</span>
+                  {hasMoreAny ? (
                     <button
                       type="button"
-                      onClick={() => setCurrentPage(totalPages)}
-                      className="w-9 h-9 rounded-full bg-white border border-[#E5E6DE] text-[#4B534E] hover:border-[#1F5337] hover:text-[#1F5337] text-[13px] font-semibold flex items-center justify-center transition-all"
+                      onClick={loadMoreRestaurants}
+                      disabled={isLoadingMore}
+                      className="inline-flex items-center gap-2 rounded-full bg-white hover:bg-[#1F5337] hover:text-white text-[#1F5337] border border-[#1F5337]/30 px-6 py-2.5 text-[12.5px] font-semibold shadow-sm transition-all disabled:opacity-60"
                     >
-                      {toPersianDigits(12)}
+                      {isLoadingMore ? (
+                        <>
+                          <span className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" />
+                          <span>در حال دریافت رستوران‌های بیشتر...</span>
+                        </>
+                      ) : (
+                        <span>
+                          بارگذاری رستوران‌های بیشتر (
+                          {toPersianDigits(
+                            Math.max(
+                              0,
+                              totalExternalAvailable -
+                                restaurants.filter(
+                                  (r) =>
+                                    r.source === "snappfood" ||
+                                    r.source === "tapsifood"
+                                ).length
+                            )
+                          )}{" "}
+                          مورد باقی‌مانده)
+                        </span>
+                      )}
                     </button>
-                  </>
-                )}
-
-                <button
-                  type="button"
-                  disabled={safePage === totalPages}
-                  onClick={() =>
-                    setCurrentPage((p) => Math.min(totalPages, p + 1))
-                  }
-                  aria-label="صفحه بعدی"
-                  className="w-9 h-9 rounded-full bg-white border border-[#E5E6DE] text-[#454E49] hover:border-[#1F5337] hover:text-[#1F5337] disabled:opacity-40 flex items-center justify-center transition-colors"
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    className="w-3.5 h-3.5"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M10 3.5L5.5 8L10 12.5"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </button>
-              </nav>
-            )}
+                  ) : (
+                    totalExternalAvailable > 0 && (
+                      <p className="text-[12px] text-[#7B837E]">
+                        همه رستوران‌های موجود دریافت و نمایش داده شدند.
+                      </p>
+                    )
+                  )}
+                </div>
+              )}
           </div>
         </section>
 

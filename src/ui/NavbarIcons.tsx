@@ -5,17 +5,11 @@ import Modal from "./Modal";
 import { useForm } from "react-hook-form";
 import TextField from "./TextField";
 import useAuth from "../feachers/authentication/useAuth";
-import useUser from "../feachers/authentication/useUser";
-import { getCartItemCount } from "../utils/cartCount";
 import { usePathname, useRouter } from "next/navigation";
-import { userPnaelUrl, cartUrl } from "../utils/UrlAddress";
+import { userPnaelUrl } from "../utils/UrlAddress";
 import { baseLogo } from "../icons/Base-icons";
 import { LoginCredentials, User } from "../types";
-import {
-  MinimalCartIcon,
-  MinimalUserIcon,
-  MoonThemeIcon,
-} from "../icons/HomeIcons";
+import { MinimalUserIcon } from "../icons/HomeIcons";
 
 interface NavbarIconsProps {
   user: User | null | undefined;
@@ -24,7 +18,6 @@ interface NavbarIconsProps {
 export default function NavbarIcons({ user }: NavbarIconsProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [darkAccent, setDarkAccent] = useState(false);
   const {
     register,
     handleSubmit,
@@ -32,8 +25,6 @@ export default function NavbarIcons({ user }: NavbarIconsProps) {
     formState: { errors },
   } = useForm<LoginCredentials>();
   const { createUser } = useAuth();
-  const { cart } = useUser();
-  const cartCount = getCartItemCount(cart);
   const router = useRouter();
 
   const handelUser = () => {
@@ -42,15 +33,6 @@ export default function NavbarIcons({ user }: NavbarIconsProps) {
     }
     if (user) {
       router.push("/dashboard");
-    }
-  };
-
-  const handelOrderPanel = () => {
-    if (!user) {
-      setOpen(true);
-    }
-    if (user) {
-      router.push("/cart");
     }
   };
 
@@ -70,34 +52,6 @@ export default function NavbarIcons({ user }: NavbarIconsProps) {
 
   return (
     <div className="flex items-center gap-2.5">
-      {/* Moon / Theme Toggle */}
-      <button
-        type="button"
-        aria-label="تغییر حالت نمایش"
-        onClick={() => setDarkAccent((prev) => !prev)}
-        className={darkAccent ? circleActive : circleInactive}
-      >
-        <MoonThemeIcon className="w-[19px] h-[19px]" />
-      </button>
-
-      {/* Shopping Cart with green counter badge */}
-      <button
-        type="button"
-        aria-label="سبد خرید"
-        className={`relative ${
-          cartUrl.includes(pathname) ? circleActive : circleInactive
-        }`}
-        onClick={handelOrderPanel}
-      >
-        <MinimalCartIcon className="w-[20px] h-[20px]" />
-        <span
-          key={cartCount}
-          className="absolute -top-0.5 -left-0.5 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-[#479158] text-white text-[10px] font-bold px-1 leading-none shadow-sm"
-        >
-          {cartCount > 99 ? "99+" : cartCount}
-        </span>
-      </button>
-
       {/* User Account */}
       <button
         type="button"
