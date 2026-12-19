@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import HeroBanner from "./HeroBanner";
+import HeroSearchBox from "./HeroSearchBox";
 import CategoryBar, { type CategoryId } from "./CategoryBar";
 import PopularRestaurants from "./PopularRestaurants";
 import MenuInroduction from "./MenuInroduction";
@@ -33,6 +34,7 @@ function HomeLayout() {
       {/* Main Home Content Container */}
       <main className="relative z-10 w-full max-w-[1320px] mx-auto px-4 sm:px-6 flex flex-col gap-6 sm:gap-7">
         <HeroBanner />
+        <HeroSearchBox />
         <CategoryBar
           selectedCategory={selectedCategory}
           onSelectCategory={setSelectedCategory}

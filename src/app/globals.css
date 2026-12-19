@@ -373,3 +373,32 @@ input[type="radio"]:checked::before {
   width: 13px;
   height: 13px;
 }
+
+/* Leaflet map modal custom polish */
+.leaflet-container {
+  font-family: "Estedad", sans-serif !important;
+  background-color: #e8ece5;
+}
+
+.leaflet-control-zoom {
+  border: 1px solid #dce5dd !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+  box-shadow: 0 10px 24px -6px rgba(14, 42, 24, 0.25) !important;
+  margin-left: 16px !important;
+  margin-bottom: 16px !important;
+}
+
+.leaflet-control-zoom a {
+  width: 36px !important;
+  height: 36px !important;
+  line-height: 36px !important;
+  color: #1b5733 !important;
+  background-color: #ffffff !important;
+  border-bottom-color: #edf1ea !important;
+  font-weight: 700 !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background-color: #edf5ef !important;
+}
