@@ -1,10 +1,6 @@
-import React, { Suspense } from "react";
-import MainFood from "../../../components/menu/MainFood";
+import React from "react";
+import MenuPage from "../../../components/menu/MenuPage";
 
 export default function MainFoodPage() {
-  return (
-    <Suspense fallback={null}>
-      <MainFood />
-    </Suspense>
-  );
+  return <MenuPage initialCategory="main" />;
 }

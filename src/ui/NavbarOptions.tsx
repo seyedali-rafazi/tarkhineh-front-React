@@ -12,7 +12,7 @@ const pageLinks = [
   {
     icon: <TbBuildingStore className="w-5 h-5" />,
     text: "رستوران‌ها",
-    path: "/#popular-restaurants",
+    path: "/restaurants",
     id: 2,
   },
   {

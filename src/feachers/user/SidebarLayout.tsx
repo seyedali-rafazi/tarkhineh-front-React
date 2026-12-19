@@ -40,7 +40,7 @@ function SidebarLayout() {
               />
             </div>
             <div className="flex flex-col gap-1">
-              <span> {user?.name ? user.name : "کاربر ترخینه"}</span>
+              <span> {user?.name ? user.name : "کاربر ایران خانه"}</span>
               <span className="text-sm text-secondery-500">
                 {toPersianNumbers(user?.phoneNumber ?? "")}
               </span>

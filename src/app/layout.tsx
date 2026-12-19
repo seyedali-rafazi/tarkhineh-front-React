@@ -4,8 +4,8 @@ import "./globals.css";
 import Providers from "./providers";
 
 export const metadata: Metadata = {
-  title: "ترخینه | Tarkhineh",
-  description: "رستوران‌های زنجیره‌ای ترخینه - سفارش آنلاین غذای سالم و گیاهی",
+  title: "ایران خانه | Iran Khaneh",
+  description: "ایران خانه — جستجو، مقایسه و سفارش آنلاین از بهترین رستوران‌ها",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

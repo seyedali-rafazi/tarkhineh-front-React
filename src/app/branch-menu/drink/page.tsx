@@ -1,10 +1,6 @@
-import React, { Suspense } from "react";
-import Drink from "../../../components/menu/Drink";
+import React from "react";
+import MenuPage from "../../../components/menu/MenuPage";
 
 export default function DrinkPage() {
-  return (
-    <Suspense fallback={null}>
-      <Drink />
-    </Suspense>
-  );
+  return <MenuPage initialCategory="drink" />;
 }

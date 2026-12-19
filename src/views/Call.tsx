@@ -6,7 +6,7 @@ import CalllLayout from "../components/call/CalllLayout";
 
 function Call() {
   return (
-    <div className="container xl:max-w-[1640px] min-h-screen max-w-full">
+    <div className="w-full min-h-screen bg-[#F7F7F2] relative overflow-x-clip flex flex-col">
       <CalllLayout />
       <Footer />
     </div>
