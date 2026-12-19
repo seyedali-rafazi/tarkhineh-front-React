@@ -22,6 +22,7 @@ import type {
 } from "../../app/api/crawler/search/route";
 import useOutsideClick from "../../hooks/useOutsideClick";
 import useDropdownPlacement from "../../hooks/useDropdownPlacement";
+import useStickyMaxHeight from "../../hooks/useStickyMaxHeight";
 import LocationPickerModal from "./LocationPickerModal";
 
 interface SearchApiResponse {
@@ -53,17 +54,10 @@ const SORT_OPTIONS: { value: SearchSortOption; label: string }[] = [
 ];
 
 const RATING_OPTIONS = [
-  { value: 0, label: "همه امتیازها" },
-  { value: 3.5, label: "۳.۵ به بالا" },
-  { value: 4, label: "۴ به بالا" },
-  { value: 4.5, label: "۴.۵ به بالا" },
-];
-
-const QUICK_PRICE_PRESETS = [
-  { label: "همه قیمت‌ها", value: MAX_PRICE_CEILING },
-  { label: "زیر ۲۵۰ هزار", value: 250000 },
-  { label: "زیر ۴۵۰ هزار", value: 450000 },
-  { label: "زیر ۷۵۰ هزار", value: 750000 },
+  { value: 0, label: "همه" },
+  { value: 3.5, label: "۳.۵+" },
+  { value: 4, label: "۴+" },
+  { value: 4.5, label: "۴.۵+" },
 ];
 
 function toPersianDigits(num: number | string): string {
@@ -447,7 +441,6 @@ export default function SearchResult() {
   const [totalVendors, setTotalVendors] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [sourceMode, setSourceMode] = useState<"tapsifood" | "snappfood">("tapsifood");
-  const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
 
   // UI state
   const [favorites, setFavorites] = useState<string[]>([]);
@@ -462,9 +455,11 @@ export default function SearchResult() {
   const loadingMoreRef = useRef(false);
   const requestIdRef = useRef(0);
   const categoryStripRef = useRef<HTMLDivElement>(null);
+  const filterSidebarRef = useRef<HTMLElement>(null);
   const locDropdownRef = useOutsideClick<HTMLDivElement>(() => setLocationDropdownOpen(false));
   const suggestRef = useOutsideClick<HTMLDivElement>(() => setSuggestionsOpen(false));
 
+  const sidebarMaxHeight = useStickyMaxHeight(filterSidebarRef, 16);
   const locPlacement = useDropdownPlacement(locDropdownRef, locationDropdownOpen, 340);
   const suggestPlacement = useDropdownPlacement(suggestRef, suggestionsOpen, 220);
 
@@ -550,7 +545,6 @@ export default function SearchResult() {
         setTotalVendors(data.totalVendors ?? 0);
         setHasMore(Boolean(data.hasMore));
         setSourceMode(data.sourceMode === "snappfood" ? "snappfood" : "tapsifood");
-        setFallbackNotice(data.fallbackNotice || null);
       } catch (err) {
         if (currentReqId !== requestIdRef.current) return;
         const msg =
@@ -774,72 +768,90 @@ export default function SearchResult() {
   const activeCategoryLabel =
     SEARCH_CATEGORY_FILTERS.find((c) => c.id === activeCategory)?.label || "";
 
+  const shortAreaName = activeLocation.label.replace(/^تهران،\s*/, "").trim();
+
   const headingTitle = urlQuery.trim()
-    ? `نتایج جستجو برای «${urlQuery.trim()}»`
+    ? `${urlQuery.trim()} در ${shortAreaName || "اطراف شما"}`
     : activeCategory !== "all"
-      ? `غذاهای دسته «${activeCategoryLabel}»`
-      : "همه غذاهای موجود در اطراف شما";
+      ? `${activeCategoryLabel} در ${shortAreaName || "اطراف شما"}`
+      : `غذاهای اطراف ${shortAreaName || "شما"}`;
 
   const filterPanelContent = (
     <div className="flex flex-col gap-5">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[#EAECE4] pb-3.5">
-        <div className="flex items-center gap-2">
-          <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5 text-[#1B5733]">
-            <path
-              d="M4 6h16M7 12h10M10 18h4"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-          <h2 className="text-[15px] font-extrabold text-[#1E2520]">فیلترهای جستجو</h2>
-        </div>
+      <div className="flex items-center justify-between border-b border-[#EFEFE9] pb-3">
+        <h2 className="text-[14px] font-bold text-[#1E2520]">فیلترها</h2>
         {activeFiltersCount > 0 && (
           <button
             type="button"
             onClick={clearAllFilters}
-            className="text-[11.5px] font-bold text-[#B91C1C] hover:underline"
+            className="text-[11.5px] font-medium text-[#757E78] hover:text-[#B91C1C] transition-colors"
           >
-            پاک کردن همه
+            حذف فیلترها
           </button>
         )}
       </div>
 
-      {/* Category Filter */}
-      <div className="flex flex-col gap-2.5">
-        <span className="text-[13px] font-extrabold text-[#262E29]">دسته‌بندی غذا</span>
-        <div className="flex flex-wrap gap-1.5">
+      {/* Category Filter — Clean vertical list (no pill cloud) */}
+      <div className="flex flex-col gap-2">
+        <span className="text-[13px] font-bold text-[#262E29] mb-0.5">
+          دسته‌بندی
+        </span>
+        <ul className="flex flex-col gap-1">
           {SEARCH_CATEGORY_FILTERS.map((cat) => {
             const isSelected = activeCategory === cat.id;
             return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => {
-                  setActiveCategory(cat.id);
-                  updateSearchUrl({ category: cat.id });
-                  setMobileFiltersOpen(false);
-                }}
-                className={`rounded-full px-3 py-1.5 text-[12px] font-semibold transition-all border ${
-                  isSelected
-                    ? "bg-[#1B5733] text-white border-[#1B5733] shadow-sm"
-                    : "bg-[#F7F8F3] text-[#39423C] border-[#E5E8E0] hover:border-[#B5CDB9] hover:bg-white"
-                }`}
-              >
-                {cat.label}
-              </button>
+              <li key={cat.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveCategory(cat.id);
+                    updateSearchUrl({ category: cat.id });
+                    setMobileFiltersOpen(false);
+                  }}
+                  className="w-full flex items-center justify-between py-1.5 text-right group"
+                >
+                  <span
+                    className={`text-[13px] transition-colors ${
+                      isSelected
+                        ? "text-[#1F5337] font-semibold"
+                        : "text-[#4D5550] group-hover:text-[#1E2520]"
+                    }`}
+                  >
+                    {cat.label}
+                  </span>
+                  <span
+                    className={`w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0 transition-colors ${
+                      isSelected
+                        ? "bg-[#1F5337] border-[#1F5337] text-white"
+                        : "border-[#D3D7CE] group-hover:border-[#9EB7A3] bg-white"
+                    }`}
+                  >
+                    {isSelected && (
+                      <svg viewBox="0 0 12 12" fill="none" className="w-2.5 h-2.5">
+                        <path
+                          d="M2.5 6.2 4.8 8.5 9.5 3.5"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    )}
+                  </span>
+                </button>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </div>
 
       {/* Max Price Filter */}
-      <div className="flex flex-col gap-2.5 pt-4 border-t border-[#ECEEE6]">
+      <div className="flex flex-col gap-2.5 pt-4 border-t border-[#EFEFE9]">
         <div className="flex items-center justify-between">
-          <span className="text-[13px] font-extrabold text-[#262E29]">سقف قیمت</span>
-          <span className="text-[12px] font-bold text-[#1B5733]">
-            {maxPrice >= MAX_PRICE_CEILING ? "نامحدود" : formatToman(maxPrice)}
+          <span className="text-[13px] font-bold text-[#262E29]">حداکثر قیمت</span>
+          <span className="text-[11.5px] font-medium text-[#1F5337]">
+            {maxPrice >= MAX_PRICE_CEILING ? "همه" : formatToman(maxPrice)}
           </span>
         </div>
 
@@ -850,34 +862,14 @@ export default function SearchResult() {
           step={50000}
           value={maxPrice}
           onChange={(e) => setMaxPrice(Number(e.target.value))}
-          className="w-full accent-[#1B5733] cursor-pointer"
+          className="w-full accent-[#1F5337] cursor-pointer"
         />
-
-        <div className="flex flex-wrap gap-1.5 mt-1">
-          {QUICK_PRICE_PRESETS.map((preset) => {
-            const active = maxPrice === preset.value;
-            return (
-              <button
-                key={preset.value}
-                type="button"
-                onClick={() => setMaxPrice(preset.value)}
-                className={`rounded-xl px-2.5 py-1 text-[11px] font-semibold border transition-colors ${
-                  active
-                    ? "bg-[#E7F2EA] text-[#1B5733] border-[#BBD6C1]"
-                    : "bg-white text-[#57615A] border-[#E5E8E0] hover:bg-[#F4F6F1]"
-                }`}
-              >
-                {preset.label}
-              </button>
-            );
-          })}
-        </div>
       </div>
 
       {/* Rating Filter */}
-      <div className="flex flex-col gap-2.5 pt-4 border-t border-[#ECEEE6]">
-        <span className="text-[13px] font-extrabold text-[#262E29]">حداقل امتیاز</span>
-        <div className="grid grid-cols-2 gap-2">
+      <div className="flex flex-col gap-2 pt-4 border-t border-[#EFEFE9]">
+        <span className="text-[13px] font-bold text-[#262E29]">امتیاز</span>
+        <div className="flex items-center justify-between gap-1.5">
           {RATING_OPTIONS.map((opt) => {
             const isSelected = minRating === opt.value;
             return (
@@ -885,20 +877,13 @@ export default function SearchResult() {
                 key={opt.value}
                 type="button"
                 onClick={() => setMinRating(opt.value)}
-                className={`rounded-xl px-2.5 py-2 text-[12px] font-semibold border flex items-center justify-center gap-1 transition-all ${
+                className={`flex-1 py-1.5 rounded-lg text-[12px] border transition-colors ${
                   isSelected
-                    ? "bg-[#1B5733] text-white border-[#1B5733]"
-                    : "bg-[#F7F8F3] text-[#3B443E] border-[#E5E8E0] hover:bg-white"
+                    ? "bg-[#EDF5EF] text-[#1F5337] border-[#BCD4C1] font-semibold"
+                    : "bg-white text-[#525B55] border-[#E7E9E2] hover:bg-[#F7F8F4]"
                 }`}
               >
-                {opt.value > 0 && (
-                  <StarIcon
-                    className={`w-3.5 h-3.5 ${
-                      isSelected ? "text-[#FDE047]" : "text-[#EAB308]"
-                    }`}
-                  />
-                )}
-                <span>{opt.label}</span>
+                {opt.label}
               </button>
             );
           })}
@@ -906,46 +891,23 @@ export default function SearchResult() {
       </div>
 
       {/* Discount Toggle */}
-      <div className="pt-4 border-t border-[#ECEEE6]">
-        <label className="flex items-center justify-between cursor-pointer select-none rounded-2xl bg-[#F5F7F2] hover:bg-[#EEF3EC] border border-[#E6EAE0] px-3.5 py-3 transition-colors">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#1B5733]" />
-            <span className="text-[13px] font-bold text-[#222A25]">
-              فقط غذاهای تخفیف‌دار
-            </span>
-          </div>
+      <div className="pt-4 border-t border-[#EFEFE9]">
+        <label className="flex items-center justify-between cursor-pointer select-none py-1">
+          <span
+            className={`text-[13px] transition-colors ${
+              discountOnly ? "text-[#1F5337] font-semibold" : "text-[#4D5550]"
+            }`}
+          >
+            فقط تخفیف‌دار
+          </span>
           <input
             type="checkbox"
             checked={discountOnly}
             onChange={(e) => setDiscountOnly(e.target.checked)}
-            className="w-4 h-4 accent-[#1B5733] rounded cursor-pointer"
+            className="w-4 h-4 accent-[#1F5337] rounded cursor-pointer"
           />
         </label>
       </div>
-
-      {/* Re-crawl button with active filters */}
-      {hasMore && (maxPrice < MAX_PRICE_CEILING || minRating > 0 || discountOnly) && (
-        <button
-          type="button"
-          onClick={() => {
-            setMobileFiltersOpen(false);
-            fetchSearchBatch({
-              offset: 0,
-              append: false,
-              query: urlQuery,
-              category: activeCategory,
-              location: activeLocation,
-              maxPriceVal: maxPrice,
-              minRatingVal: minRating,
-              hasDiscountVal: discountOnly,
-              sortVal: sortBy,
-            });
-          }}
-          className="w-full rounded-2xl bg-[#1B5733] hover:bg-[#154528] text-white text-[12.5px] font-bold py-2.5 transition-colors shadow-sm"
-        >
-          اعمال و جستجو در همه رستوران‌ها
-        </button>
-      )}
     </div>
   );
 
@@ -1184,8 +1146,8 @@ export default function SearchResult() {
           </button>
         </form>
 
-        {/* Horizontal Category Chips Strip */}
-        <div className="flex items-center gap-2">
+        {/* Horizontal Category Chips Strip — mobile only (desktop uses clean sidebar list) */}
+        <div className="flex lg:hidden items-center gap-2">
           <div
             ref={categoryStripRef}
             className="flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar py-1"
@@ -1200,10 +1162,10 @@ export default function SearchResult() {
                     setActiveCategory(cat.id);
                     updateSearchUrl({ category: cat.id });
                   }}
-                  className={`rounded-full px-4 py-2 text-[12.5px] font-bold whitespace-nowrap transition-all border shrink-0 ${
+                  className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium whitespace-nowrap transition-colors border shrink-0 ${
                     active
-                      ? "bg-[#1B5733] text-white border-[#1B5733] shadow-[0_8px_18px_-8px_rgba(27,87,51,0.55)]"
-                      : "bg-white text-[#2F3832] border-[#E8EAE1] hover:border-[#BFD5C4] hover:bg-[#FAFBF8]"
+                      ? "bg-[#1F5337] text-white border-[#1F5337]"
+                      : "bg-white text-[#4A534D] border-[#E8EAE1]"
                   }`}
                 >
                   {cat.label}
@@ -1211,196 +1173,100 @@ export default function SearchResult() {
               );
             })}
           </div>
-          <button
-            type="button"
-            aria-label="مشاهده دسته‌های بیشتر"
-            onClick={() =>
-              categoryStripRef.current?.scrollBy({ left: -240, behavior: "smooth" })
-            }
-            className="hidden sm:flex w-9 h-9 rounded-full bg-white border border-[#E8EAE1] text-[#2A332D] items-center justify-center shrink-0 hover:bg-[#F0F5F1] transition-colors"
-          >
-            <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4">
-              <path d="m12 5-5 5 5 5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
         </div>
 
         {/* Main Content Grid: Filter Sidebar + Results */}
-        <div className="grid grid-cols-1 lg:grid-cols-[290px_1fr] gap-6 items-start">
-          {/* Desktop Sticky Filter Sidebar */}
-          <aside className="hidden lg:block sticky top-[88px] rounded-[24px] bg-white border border-[#EAEBE3] shadow-[0_10px_28px_-16px_rgba(20,42,26,0.16)] p-5">
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6 items-start">
+          {/* Desktop Sticky Filter Sidebar — always fits viewport from top to bottom */}
+          <aside
+            ref={filterSidebarRef}
+            style={sidebarMaxHeight ? { maxHeight: `${sidebarMaxHeight}px` } : undefined}
+            className="hidden lg:block sticky top-[88px] overflow-y-auto filter-sidebar-scroll rounded-[20px] bg-white border border-[#ECECE4] p-5"
+          >
             {filterPanelContent}
           </aside>
 
           {/* Results Column */}
           <section className="flex flex-col gap-5 min-w-0">
-            {/* Heading & Controls Toolbar */}
-            <div className="rounded-[22px] bg-white border border-[#EAEBE3] shadow-[0_6px_20px_-14px_rgba(20,42,26,0.14)] p-4 sm:p-5 flex flex-col gap-3.5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h1 className="text-lg sm:text-[21px] font-extrabold text-[#1E2520] leading-snug">
-                    {headingTitle}
-                  </h1>
-                  <p className="mt-1 text-[12px] text-[#6E7771] flex items-center flex-wrap gap-x-2 gap-y-1">
-                    {isLoading ? (
-                      <span>در حال جستجو و بررسی منوی رستوران‌های واقعی...</span>
-                    ) : (
-                      <>
-                        <span className="font-bold text-[#1B5733]">
-                          {toPersianDigits(displayedItems.length)}{" "}
-                          {sourceMode === "snappfood" ? "رستوران" : "غذا"} نمایش داده شد
-                        </span>
-                        {totalVendors > 0 && (
-                          <>
-                            <span className="text-[#CBCFC8]">•</span>
-                            <span>
-                              بررسی‌شده: {toPersianDigits(scannedVendors)} از{" "}
-                              {toPersianDigits(totalVendors)} رستوران در{" "}
-                              {activeLocation.label}
-                            </span>
-                          </>
-                        )}
-                      </>
-                    )}
-                  </p>
-                  {!isLoading && fallbackNotice && (
-                    <div className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-[#FFF8E8] border border-[#F2DCB0] text-[#7D5310] px-3 py-1.5 text-[11.5px] font-semibold">
-                      <span className="w-2 h-2 rounded-full bg-[#D99B26] shrink-0" />
-                      <span>{fallbackNotice}</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Controls: Mobile Filter, Sort, View Mode */}
-                <div className="flex items-center gap-2 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => setMobileFiltersOpen(true)}
-                    className="lg:hidden inline-flex items-center gap-1.5 rounded-xl bg-[#F4F6F1] border border-[#E3E7DE] px-3 py-2 text-[12.5px] font-bold text-[#1E2520]"
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4 text-[#1B5733]">
-                      <path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                    </svg>
-                    <span>فیلترها</span>
-                    {activeFiltersCount > 0 && (
-                      <span className="rounded-full bg-[#1B5733] text-white text-[10.5px] px-1.5 py-0.5 leading-none">
-                        {toPersianDigits(activeFiltersCount)}
-                      </span>
-                    )}
-                  </button>
-
-                  <select
-                    aria-label="مرتب‌سازی نتایج"
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as SearchSortOption)}
-                    className="rounded-xl bg-[#F7F8F3] border border-[#E3E7DE] px-3 py-2 text-[12.5px] font-semibold text-[#232A25] focus:outline-none focus:border-[#1B5733] cursor-pointer"
-                  >
-                    {SORT_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        مرتب‌سازی: {opt.label}
-                      </option>
-                    ))}
-                  </select>
-
-                  <div className="hidden sm:flex items-center rounded-xl bg-[#F4F6F1] border border-[#E3E7DE] p-0.5">
-                    <button
-                      type="button"
-                      aria-label="نمایش شبکه‌ای"
-                      onClick={() => setViewMode("grid")}
-                      className={`p-1.5 rounded-lg transition-colors ${
-                        viewMode === "grid"
-                          ? "bg-white text-[#1B5733] shadow-sm"
-                          : "text-[#6D7670] hover:text-[#1E2520]"
+            {/* Simple, Minimal Results Header */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-[#E8EAE1]">
+              <div>
+                <h1 className="text-lg sm:text-[20px] font-extrabold text-[#1E2520]">
+                  {headingTitle}
+                </h1>
+                <p className="mt-1 text-[12.5px] text-[#737C76]">
+                  {isLoading
+                    ? "در حال جستجو..."
+                    : `${toPersianDigits(displayedItems.length)} ${
+                        sourceMode === "snappfood" ? "رستوران از اسنپ‌فود" : "غذا"
                       }`}
-                    >
-                      <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-                        <rect x="2.5" y="2.5" width="6.5" height="6.5" rx="1.5" />
-                        <rect x="11" y="2.5" width="6.5" height="6.5" rx="1.5" />
-                        <rect x="2.5" y="11" width="6.5" height="6.5" rx="1.5" />
-                        <rect x="11" y="11" width="6.5" height="6.5" rx="1.5" />
-                      </svg>
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="نمایش لیستی"
-                      onClick={() => setViewMode("list")}
-                      className={`p-1.5 rounded-lg transition-colors ${
-                        viewMode === "list"
-                          ? "bg-white text-[#1B5733] shadow-sm"
-                          : "text-[#6D7670] hover:text-[#1E2520]"
-                      }`}
-                    >
-                      <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-                        <rect x="2.5" y="3.5" width="15" height="3" rx="1.2" />
-                        <rect x="2.5" y="8.5" width="15" height="3" rx="1.2" />
-                        <rect x="2.5" y="13.5" width="15" height="3" rx="1.2" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
+                </p>
               </div>
 
-              {/* Active Filter Chips */}
-              {(activeFiltersCount > 0 || urlQuery.trim()) && (
-                <div className="flex items-center flex-wrap gap-2 pt-2.5 border-t border-[#F1F2EC]">
-                  {urlQuery.trim() && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setInputQuery("");
-                        updateSearchUrl({ q: "" });
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF4EE] text-[#1B5733] px-3 py-1 text-[11.5px] font-bold hover:bg-[#DFECE1] transition-colors"
-                    >
-                      <span>جستجو: {urlQuery.trim()}</span>
-                      <span>×</span>
-                    </button>
+              {/* Quiet Controls: Mobile Filter, Sort, View Mode */}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(true)}
+                  className="lg:hidden inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#E3E7DE] px-3 py-1.5 text-[12px] font-medium text-[#1E2520]"
+                >
+                  <span>فیلتر</span>
+                  {activeFiltersCount > 0 && (
+                    <span className="rounded-full bg-[#1F5337] text-white text-[10px] px-1.5 py-0.5 leading-none">
+                      {toPersianDigits(activeFiltersCount)}
+                    </span>
                   )}
-                  {activeCategory !== "all" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveCategory("all");
-                        updateSearchUrl({ category: "all" });
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF4EE] text-[#1B5733] px-3 py-1 text-[11.5px] font-bold hover:bg-[#DFECE1] transition-colors"
-                    >
-                      <span>دسته: {activeCategoryLabel}</span>
-                      <span>×</span>
-                    </button>
-                  )}
-                  {maxPrice < MAX_PRICE_CEILING && (
-                    <button
-                      type="button"
-                      onClick={() => setMaxPrice(MAX_PRICE_CEILING)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF4EE] text-[#1B5733] px-3 py-1 text-[11.5px] font-bold hover:bg-[#DFECE1] transition-colors"
-                    >
-                      <span>تا {formatToman(maxPrice)}</span>
-                      <span>×</span>
-                    </button>
-                  )}
-                  {minRating > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setMinRating(0)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF4EE] text-[#1B5733] px-3 py-1 text-[11.5px] font-bold hover:bg-[#DFECE1] transition-colors"
-                    >
-                      <span>امتیاز {toPersianDigits(minRating)}+</span>
-                      <span>×</span>
-                    </button>
-                  )}
-                  {discountOnly && (
-                    <button
-                      type="button"
-                      onClick={() => setDiscountOnly(false)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF4EE] text-[#1B5733] px-3 py-1 text-[11.5px] font-bold hover:bg-[#DFECE1] transition-colors"
-                    >
-                      <span>فقط تخفیف‌دار</span>
-                      <span>×</span>
-                    </button>
-                  )}
+                </button>
+
+                <select
+                  aria-label="مرتب‌سازی نتایج"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SearchSortOption)}
+                  className="rounded-xl bg-white border border-[#E3E7DE] px-3 py-1.5 text-[12px] font-medium text-[#2F3832] focus:outline-none focus:border-[#1F5337] cursor-pointer"
+                >
+                  {SORT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+
+                <div className="hidden sm:flex items-center rounded-xl bg-white border border-[#E3E7DE] p-0.5">
+                  <button
+                    type="button"
+                    aria-label="نمایش شبکه‌ای"
+                    onClick={() => setViewMode("grid")}
+                    className={`p-1.5 rounded-lg transition-colors ${
+                      viewMode === "grid"
+                        ? "bg-[#EDF5EF] text-[#1F5337]"
+                        : "text-[#8A928C] hover:text-[#1E2520]"
+                    }`}
+                  >
+                    <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+                      <rect x="2.5" y="2.5" width="6.5" height="6.5" rx="1.5" />
+                      <rect x="11" y="2.5" width="6.5" height="6.5" rx="1.5" />
+                      <rect x="2.5" y="11" width="6.5" height="6.5" rx="1.5" />
+                      <rect x="11" y="11" width="6.5" height="6.5" rx="1.5" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="نمایش لیستی"
+                    onClick={() => setViewMode("list")}
+                    className={`p-1.5 rounded-lg transition-colors ${
+                      viewMode === "list"
+                        ? "bg-[#EDF5EF] text-[#1F5337]"
+                        : "text-[#8A928C] hover:text-[#1E2520]"
+                    }`}
+                  >
+                    <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+                      <rect x="2.5" y="3.5" width="15" height="3" rx="1.2" />
+                      <rect x="2.5" y="8.5" width="15" height="3" rx="1.2" />
+                      <rect x="2.5" y="13.5" width="15" height="3" rx="1.2" />
+                    </svg>
+                  </button>
                 </div>
-              )}
+              </div>
             </div>
 
             {/* Results Area */}

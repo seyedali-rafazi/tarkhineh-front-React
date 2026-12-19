@@ -1,230 +1,290 @@
-# ترخینه — فرانت‌اند سفارش آنلاین غذا
+<div align="center">
+  <img src="./public/iran-khaneh.png" alt="Iran Khaneh Logo" width="240" />
 
-اپلیکیشن تک‌صفحه‌ای (SPA) به زبان فارسی و چیدمان **RTL** برای رستوران‌های زنجیره‌ای **ترخینه**. کاربران می‌توانند منو را ببینند، سبد خرید را مدیریت کنند، فرآیند خرید را تکمیل کنند و از پنل کاربری استفاده کنند — همه‌چیز در مرورگر و **بدون نیاز به بک‌اند**.
+  <h1>Iran Khaneh (Tarkhineh)</h1>
+  <p><strong>Persian RTL food &amp; restaurant discovery platform built with Next.js 15, live crawlers, and interactive nationwide map search.</strong></p>
 
-**نسخه زنده:** [tarkhineh-shop.vercel.app](https://tarkhineh-shop.vercel.app/)
-
----
-
-## فهرست مطالب
-
-- [ویژگی‌ها](#ویژگی‌ها)
-- [تکنولوژی‌ها](#تکنولوژی‌ها)
-- [معماری](#معماری)
-- [راه‌اندازی](#راه‌اندازی)
-- [دستورات npm](#دستورات-npm)
-- [ساختار پروژه](#ساختار-پروژه)
-- [مسیرها (Routes)](#مسیرها-routes)
-- [داده و state](#داده-و-state)
-- [احراز هویت](#احراز-هویت)
-- [فرآیند خرید](#فرآیند-خرید)
-- [کدهای تخفیف](#کدهای-تخفیف)
-- [استایل و UI](#استایل-و-ui)
-- [TypeScript](#typescript)
-- [بیلد و استقرار](#بیلد-و-استقرار)
-- [پشتیبانی مرورگر](#پشتیبانی-مرورگر)
-- [تماس](#تماس)
+  <p>
+    <a href="https://tarkhineh-shop.vercel.app/">Live Demo</a>
+    &nbsp;•&nbsp;
+    <a href="#features">Features</a>
+    &nbsp;•&nbsp;
+    <a href="#getting-started">Getting Started</a>
+    &nbsp;•&nbsp;
+    <a href="#crawler-api-routes">Crawler API</a>
+  </p>
+</div>
 
 ---
 
-## ویژگی‌ها
+## Table of Contents
 
-### صفحات عمومی
-- **صفحه اصلی** — اسلایدر، دسته‌بندی منو، معرفی شعب، بخش معرفی رستوران
-- **منو** — مرور بر اساس دسته (غذای اصلی، پیش‌غذا، دسر، نوشیدنی) با فیلتر و جستجو
-- **جزئیات غذا** — اطلاعات محصول، قیمت، علاقه‌مندی‌ها، افزودن به سبد
-- **جستجو** — جستجوی متنی در میان آیتم‌های منو
-- **درباره ما / تماس / نمایندگی** — صفحات معرفی و درخواست نمایندگی
-
-### حساب کاربری (محلی)
-- ورود / ثبت‌نام با شماره تلفن و رمز عبور
-- **داشبورد** — پروفایل، سفارشات، علاقه‌مندی‌ها، آدرس
-- ویرایش پروفایل و آدرس تحویل
-- تاریخچه سفارشات با وضعیت و جزئیات
-
-### سفارش‌گیری
-- افزودن / حذف آیتم، تغییر تعداد، حذف کامل از سبد
-- نشانگر تعداد روی آیکون سبد در navbar
-- خرید چندمرحله‌ای: **سبد → ارسال → پرداخت → موفقیت**
-- اعمال کد تخفیف در مرحله پرداخت
-- گزینه پرداخت بانکی یا نقدی (شبیه‌سازی‌شده)
-
-### تجربه کاربری (UI/UX)
-- چیدمان کامل **RTL** برای محتوای فارسی
-- فونت **Estedad**
-- طراحی واکنش‌گرا (Responsive) با منوی کناری موبایل (باز شدن از راست به چپ)
-- انیمیشن روی کارت‌ها، اسلایدر و badge سبد خرید
-- اعلان‌های Toast برای عملیات کاربر
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Architecture](#architecture)
+- [Getting Started](#getting-started)
+- [Scripts](#scripts)
+- [Project Structure](#project-structure)
+- [App Routes](#app-routes)
+- [Crawler API Routes](#crawler-api-routes)
+- [Search &amp; Map Location Flow](#search--map-location-flow)
+- [Local Demo Store &amp; Auth](#local-demo-store--auth)
+- [Discount Codes](#discount-codes)
+- [Styling &amp; UI](#styling--ui)
+- [Build &amp; Deployment](#build--deployment)
+- [Contact](#contact)
+- [License](#license)
 
 ---
 
-## تکنولوژی‌ها
+## Features
 
-| دسته | ابزار |
-|------|--------|
-| فریم‌ورک | React 18 |
-| زبان | TypeScript 5 |
-| ابزار بیلد | Vite 5 |
-| مسیریابی | React Router v6 |
-| مدیریت state سرور | TanStack React Query v5 |
-| استایل | Tailwind CSS 3 |
-| فرم‌ها | React Hook Form |
-| کامپوننت‌های پایه UI | Headless UI |
-| اسلایدر | Swiper |
-| انتخاب تاریخ | react-multi-date-picker (تقویم شمسی) |
-| اعلان‌ها | react-hot-toast |
-| آیکون‌ها | react-icons |
-| ذخیره‌سازی | `localStorage` (بدون API خارجی) |
+### Smart Food Search &amp; Nationwide Location Picker
+- **Hero Search Box (`HeroSearchBox`)** — RTL pill-style search bar with:
+  - Free-text food search (*"What are you craving?"*) with live suggestions and Persian text normalization (`ی/ي`, `ک/ك`, half-space, punctuation)
+  - Location selector supporting **major Iranian cities** (`Tehran`, `Mashhad`, `Isfahan`, `Shiraz`, `Tabriz`, `Karaj`, `Rasht`, `Ahvaz`, `Qom`, `Yazd`, `Kerman`, `Sari`, `Urmia`, `Bandar Abbas`) plus **Tehran districts**
+  - One-click browser **GPS geolocation**
+  - Smart viewport-aware dropdown placement (`useDropdownPlacement`): opens **downward** by default and flips **upward** when bottom space is tight
+  - **Popular Categories** strip underneath (`Kebab`, `Pizza`, `Stew`, `Dizi`, `Burger`, `Dessert & Sweets`)
+- **Interactive Map Picker Modal (`LocationPickerModal`)** — powered by **Leaflet**:
+  - Rendered via `createPortal(..., document.body)` with `z-[9999]` so it always sits cleanly above the sticky navbar
+  - Fixed center pin experience (drag the map or click any point anywhere in Iran, `minZoom: 5`)
+  - Iran-wide Persian search (`Nominatim` with `countrycodes=ir`) + quick city jump pills
+  - Automatic reverse geocoding to Persian labels with nearest-city fallback
+  - Automatic tile fallback (`OpenStreetMap` → `Carto Voyager`)
+- **Search Results Page (`/search-result`)**:
+  - Synced with URL query params (`q`, `category`, `area`, `areaLabel`, `lat`, `lon`)
+  - Filter sidebar (drawer on mobile): **Food Category**, **Max Price** (slider + quick presets), **Minimum Rating**, and **Discounted Only**
+  - Sorting: `Relevance`, `Highest Rating`, `Popular Restaurants`, `Cheapest`, `Most Expensive`, `Highest Discount`
+  - **Grid / List** view toggle, active removable filter chips, and favorites toggle
+  - **Infinite Scroll (`IntersectionObserver`)** with skeleton loaders, a manual load-more fallback button, and strict deduplication
+
+### Live Restaurant &amp; Menu Crawler
+- Live dish-level crawling from **Tapsifood** with direct per-product order links (`tapsi.food/vendor/{code}/product/{id}`)
+- **Automatic Snappfood fallback** for cities where Tapsifood has no coverage (such as Isfahan, Tabriz, Karaj, Rasht, Ahvaz, etc.), displaying real local restaurants with an informational banner
+- **Restaurants page (`/restaurants`)** with filtering, search, sorting, custom URL crawling, and infinite scroll
+- **Live Menu page (`/branch-menu`)** powered by the menu crawler API
+
+### Local User Dashboard &amp; Checkout Flow
+- Local phone/password authentication (demo mode)
+- **User Dashboard**: profile, orders, favorites, and delivery addresses
+- Multi-step checkout: **Cart → Shipping → Payment → Successful Payment**
+- Coupon code validation and simulated bank/cash payment
 
 ---
 
-## معماری
+## Tech Stack
 
-این پروژه **فقط فرانت‌اند** است. سرور بک‌اند یا REST API خارجی ندارد.
+| Category | Technology |
+|----------|------------|
+| Framework | Next.js 15 (App Router) |
+| UI Library | React 18 |
+| Language | TypeScript 5 |
+| Styling | Tailwind CSS 3 |
+| Maps | Leaflet + OpenStreetMap / Carto Voyager |
+| Server State | TanStack React Query v5 |
+| Forms | React Hook Form |
+| UI Primitives | Headless UI |
+| Carousel | Swiper |
+| Persian Calendar | react-multi-date-picker |
+| Notifications | react-hot-toast / react-toastify |
+| Icons | react-icons + custom SVG icons |
+| Local Persistence | `localStorage` (`tarkhineh_app`) |
+| Crawler Cache | In-memory server cache (10-minute TTL) |
 
+---
+
+## Architecture
+
+```text
+┌─────────────────────────────────────────────────────────────┐
+│                 Next.js 15 Frontend (RTL)                   │
+│   Home + HeroSearchBox  │  LocationPickerModal (Leaflet)    │
+│   SearchResult (Filters + Infinite Scroll)                  │
+│   Restaurants  │  Branch Menu  │  Cart & Dashboard          │
+└──────────────────────────┬──────────────────────────────────┘
+                           │
+         ┌─────────────────┴─────────────────┐
+         ▼                                   ▼
+┌────────────────────────────┐   ┌────────────────────────────┐
+│  Next.js Route Handlers    │   │   Local Demo Layer         │
+│  /api/crawler/search       │   │   services/ + localStore   │
+│  /api/crawler/menu         │   │   data/products.ts         │
+│  /api/crawler/restaurants  │   │   localStorage             │
+│  /api/crawler/tapsifood    │   └────────────────────────────┘
+│  /api/crawler/snappfood    │
+└─────────────┬──────────────┘
+              ▼
+   lib/crawler/ + Live Sources (Tapsifood / Snappfood / etc.)
 ```
-┌─────────────────────────────────────────────────────────┐
-│                     رابط کاربری React (RTL)              │
-├─────────────────────────────────────────────────────────┤
-│  TanStack Query  │  React Context  │  React Router      │
-├─────────────────────────────────────────────────────────┤
-│              services/ (لایه async)                      │
-├─────────────────────────────────────────────────────────┤
-│         store/localStore.ts  │  data/products.ts         │
-├─────────────────────────────────────────────────────────┤
-│                   localStorage                           │
-└─────────────────────────────────────────────────────────┘
-```
-
-- **`src/data/products.ts`** — کاتالوگ ثابت محصولات (۱۶ آیتم)
-- **`src/store/localStore.ts`** — کاربران، سبد، علاقه‌مندی‌ها و پرداخت‌ها در `localStorage` با کلید `tarkhineh_app`
-- **`src/services/`** — wrapperهای async برای React Query (قابل جایگزینی با API واقعی در آینده)
 
 ---
 
-## راه‌اندازی
+## Getting Started
 
-### پیش‌نیازها
+### Prerequisites
 
-- **Node.js** نسخه ۱۸ یا بالاتر (نسخه ۲۰ پیشنهاد می‌شود)
-- **npm** نسخه ۹ یا بالاتر
+- **Node.js** 18+ (20+ recommended)
+- **yarn** or **npm**
 
-### نصب و اجرا
+### Installation &amp; Development
 
 ```bash
-# کلون مخزن
+# Clone the repository
 git clone <repository-url>
 cd tarkhineh-front-React
 
-# نصب وابستگی‌ها
-npm install
+# Install dependencies
+yarn install
+# or: npm install
 
-# اجرای سرور توسعه
-npm run dev
+# Start the development server
+yarn dev
+# or: npm run dev
 ```
 
-اپلیکیشن روی **http://localhost:3000** اجرا می‌شود.
+Open **http://localhost:3000** in your browser.
 
-فایل `.env` لازم نیست — پروژه به API خارجی وابسته نیست.
+No `.env` file is required — all crawler route handlers run directly on the Next.js server.
+
+> **Note:** Stop `yarn dev` before running `yarn build` so Next.js does not hit `.next` cache conflicts.
 
 ---
 
-## دستورات npm
+## Scripts
 
-| دستور | توضیح |
-|--------|--------|
-| `npm run dev` | اجرای سرور توسعه Vite روی پورت ۳۰۰۰ |
-| `npm run build` | بررسی TypeScript و بیلد production |
-| `npm run preview` | پیش‌نمایش بیلد production به‌صورت محلی |
-| `npm run lint` | اجرای ESLint روی فایل‌های `.ts` / `.tsx` |
+| Command | Description |
+|---------|-------------|
+| `yarn dev` / `npm run dev` | Start the Next.js dev server on port 3000 |
+| `yarn build` / `npm run build` | Compile, lint, type-check, and build for production |
+| `yarn start` / `npm run start` | Run the production build locally |
+| `yarn lint` / `npm run lint` | Run ESLint |
 
 ---
 
-## ساختار پروژه
+## Project Structure
 
-```
+```text
 tarkhineh-front-React/
 ├── public/
-│   ├── font.css              # تعریف فونت Estedad
-│   └── styles/               # تصاویر و فایل‌های استاتیک
+│   ├── iran-khaneh.png              # Brand logo
+│   ├── favicon.svg                  # SVG app icon
+│   ├── font.css                     # Estedad font declarations
+│   ├── fonts/                       # Estedad woff2 fonts
+│   ├── images/categories/           # Category thumbnails
+│   └── styles/                      # Banners, map preview, and backgrounds
 ├── src/
-│   ├── main.tsx              # نقطه ورود اپ
-│   ├── App.tsx               # مسیرها و Providerها
-│   ├── index.css             # استایل سراسری + Tailwind
-│   ├── types/
-│   │   └── index.ts          # اینترفیس‌های TypeScript
+│   ├── app/
+│   │   ├── layout.tsx               # Root RTL layout
+│   │   ├── globals.css              # Global styles, Tailwind, and Leaflet overrides
+│   │   ├── providers.tsx            # React Query, Search, and Toast providers
+│   │   ├── page.tsx                 # Home page
+│   │   ├── search-result/page.tsx   # Food search results page
+│   │   ├── restaurants/             # Crawled restaurants list & detail pages
+│   │   ├── branch-menu/             # Live menu pages (all/main/appetizer/dessert/drink/category)
+│   │   ├── food-details/[id]/       # Product details
+│   │   ├── cart/ shipping/ payment/ successful-payment/
+│   │   ├── dashboard/               # User dashboard pages
+│   │   ├── about/ call-us/ franchise/
+│   │   └── api/crawler/             # Server-side crawler route handlers
+│   │       ├── search/route.ts      # Live food search with Iran-wide Snappfood fallback
+│   │       ├── menu/route.ts        # Live menu browsing by category
+│   │       ├── restaurants/         # Crawled restaurants & custom URL crawling
+│   │       ├── tapsifood/route.ts   # Tapsifood pagination
+│   │       └── snappfood/route.ts   # Snappfood pagination
+│   ├── components/
+│   │   ├── home/
+│   │   │   ├── HeroBanner.tsx
+│   │   │   ├── HeroSearchBox.tsx    # Pill search bar + popular categories
+│   │   │   ├── LocationPickerModal.tsx # Interactive Iran-wide Leaflet map modal
+│   │   │   ├── SearchResult.tsx     # Filterable results with infinite scroll
+│   │   │   ├── CategoryBar.tsx
+│   │   │   ├── PopularRestaurants.tsx
+│   │   │   └── HomeLayout.tsx
+│   │   ├── menu/
+│   │   ├── restaurants/
+│   │   ├── cart/ shipping/ payment/ UserPay/
+│   │   └── about/ call/ franchise/
 │   ├── data/
-│   │   └── products.ts       # داده mock محصولات
-│   ├── store/
-│   │   └── localStore.ts     # منطق localStorage
-│   ├── services/
-│   │   ├── foodService.ts    # محصولات و سبد خرید
-│   │   ├── userAuthService.ts
-│   │   └── paymantService.ts
-│   ├── context/
-│   │   └── SearchContext.tsx
+│   │   ├── searchConfig.ts          # Iran cities, Tehran districts, categories & Persian normalizer
+│   │   ├── restaurants.ts           # Restaurant categories & base data
+│   │   ├── menuCatalog.ts
+│   │   └── products.ts              # Static catalog for local cart demo
 │   ├── hooks/
-│   │   └── useOutsideClick.ts
-│   ├── feachers/             # هوک‌ها و صفحات داشبورد
-│   │   ├── authentication/
-│   │   ├── food/
-│   │   ├── payment/
-│   │   └── user/
-│   ├── pages/                # صفحات سطح route
-│   ├── components/           # UI بخش‌های مختلف
-│   ├── ui/                   # کامپوننت‌های مشترک
-│   ├── icons/                # آیکون‌های SVG
-│   └── utils/                # توابع کمکی
-├── index.html
+│   │   ├── useOutsideClick.ts
+│   │   └── useDropdownPlacement.ts  # Auto bottom/top dropdown positioning
+│   ├── lib/crawler/                 # Crawler adapters, cache store & types
+│   │   ├── index.ts
+│   │   ├── sources.ts
+│   │   ├── store.ts
+│   │   └── types.ts
+│   ├── context/SearchContext.tsx
+│   ├── feachers/                    # Dashboard & auth hooks/components
+│   ├── services/ store/ types/ ui/ icons/ utils/ views/
+├── next.config.mjs
 ├── tailwind.config.js
 ├── tsconfig.json
-├── vite.config.ts
 └── package.json
 ```
 
 ---
 
-## مسیرها (Routes)
+## App Routes
 
-| مسیر | صفحه |
-|------|------|
-| `/` | صفحه اصلی |
-| `/search-result` | نتایج جستجو |
-| `/branch-menu/mainfood` | غذای اصلی |
-| `/branch-menu/appetizer` | پیش‌غذا |
-| `/branch-menu/dessert` | دسر |
-| `/branch-menu/drink` | نوشیدنی |
-| `/food-details/:id` | جزئیات محصول |
-| `/cart` | سبد خرید |
-| `/shipping` | اطلاعات ارسال |
-| `/payment` | پرداخت و کد تخفیف |
-| `/successful-payment` | تأیید سفارش |
-| `/dashboard` | داشبورد کاربر |
-| `/dashboard/profile` | ویرایش پروفایل |
-| `/dashboard/user-orders` | سفارشات |
-| `/dashboard/user-favourits` | علاقه‌مندی‌ها |
-| `/dashboard/user-address` | آدرس |
-| `/franchise` | نمایندگی |
-| `/about` | درباره ما |
-| `/call-us` | تماس با ما |
+| Route | Description |
+|-------|-------------|
+| `/` | Home page with hero banner, search box, and popular categories |
+| `/search-result` | Live crawler search results with filters, sorting, and infinite scroll |
+| `/restaurants` | Crawled restaurants directory |
+| `/restaurants/[id]` | Restaurant details and menu |
+| `/branch-menu` | Live menu overview |
+| `/branch-menu/mainfood` | Main dishes |
+| `/branch-menu/appetizer` | Appetizers |
+| `/branch-menu/dessert` | Desserts & sweets |
+| `/branch-menu/drink` | Drinks |
+| `/branch-menu/category/[slug]` | Category-specific live menu |
+| `/food-details/[id]` | Product details page |
+| `/cart` | Shopping cart |
+| `/shipping` | Delivery info |
+| `/payment` | Payment & discount codes |
+| `/successful-payment` | Order confirmation |
+| `/dashboard` | User dashboard (`profile`, `user-orders`, `user-favourits`, `user-address`) |
+| `/franchise` | Franchise info |
+| `/about` | About us |
+| `/call-us` | Contact us |
 
 ---
 
-## داده و state
+## Crawler API Routes
 
-### محصولات
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/crawler/search` | Live food search by `q`, `category`, `lat`, `lon`, `minPrice`, `maxPrice`, `minRating`, `hasDiscount`, `sort`, `vendorOffset`, and `pageSize`. Automatically falls back to Snappfood (`sourceMode: "snappfood"`) when Tapsifood has no coverage at the requested coordinates. |
+| `GET` | `/api/crawler/menu` | Paginated live dishes by `category` and `page` |
+| `GET` / `POST` | `/api/crawler/restaurants` | Fetch cached/live crawled restaurants or crawl a custom URL |
+| `GET` | `/api/crawler/restaurants/[id]` | Fetch details and menu for a single restaurant |
+| `GET` | `/api/crawler/tapsifood` | Paginated Tapsifood vendor list |
+| `GET` | `/api/crawler/snappfood` | Paginated Snappfood vendor list |
 
-محصولات در `src/data/products.ts` تعریف شده‌اند:
+---
 
-- `_id`, `title`, `description`
-- `price`, `offPrice`, `discount`
-- `category` — `mainFood` \| `appetizer` \| `dessert` \| `drinks`
-- `foodGroup` — زیرفیلتر غذای اصلی (ایرانی، پیتزا و …)
-- `imageLink` — آدرس تصویر (Unsplash)
+## Search &amp; Map Location Flow
 
-### ساختار localStorage
+Example search URL:
 
-کلید: **`tarkhineh_app`**
+```text
+/search-result?q=کباب&category=kebab&area=city-mashhad&areaLabel=مشهد&lat=36.2972&lon=59.6067
+```
+
+- Custom points picked on the map or via GPS use `area=custom` along with the resolved `areaLabel`, `lat`, and `lon`.
+- In cities where **Tapsifood** is active (such as Tehran, Mashhad, and Shiraz), results are returned at the **dish level** with direct order links.
+- In cities where Tapsifood returns zero vendors (such as Isfahan, Tabriz, Karaj, Rasht, Ahvaz, etc.), the API automatically falls back to **Snappfood** and displays real local restaurants with direct menu links.
+
+---
+
+## Local Demo Store &amp; Auth
+
+Cart, favorites, profile, and order history are stored locally in `localStorage` under the key **`tarkhineh_app`**:
 
 ```ts
 {
@@ -235,120 +295,54 @@ tarkhineh-front-React/
 }
 ```
 
-با پاک کردن داده‌های مرورگر، همه کاربران، سبدهای خرید و سفارشات reset می‌شوند.
+- **Auth:** Click the user icon in the navbar to sign in. The first login registers the user; subsequent logins check the password.
+- **Checkout:** `Cart → Shipping → Payment → Successful Payment`.
+
+> **Warning:** Local authentication is strictly for demo/development purposes — passwords are stored in plain text in `localStorage`.
 
 ---
 
-## احراز هویت
+## Discount Codes
 
-1. روی **آیکون کاربر** در navbar کلیک کنید.
-2. **شماره تلفن** و **رمز عبور** را وارد کنید.
-3. اولین ورود = **ثبت‌نام**؛ ورودهای بعدی = بررسی رمز عبور.
-4. نشست (session) تا زمان خروج در `localStorage` ذخیره می‌شود.
-
-> **توجه:** این احراز هویت برای دمو و توسعه محلی است. رمز عبور به‌صورت plain text در `localStorage` ذخیره می‌شود و برای production بدون بک‌اند واقعی مناسب نیست.
-
----
-
-## فرآیند خرید
-
-```
-سبد خرید  →  ارسال  →  پرداخت  →  پرداخت موفق
-```
-
-1. **سبد** — بررسی آیتم‌ها، تغییر تعداد، مشاهده مبلغ
-2. **ارسال** — انتخاب روش تحویل و توضیحات
-3. **پرداخت** — کد تخفیف، انتخاب بانک یا نقد، تأیید
-4. **موفقیت** — ذخیره در تاریخچه سفارشات؛ خالی شدن سبد
-
-برای افزودن به سبد باید **وارد حساب** شده باشید.
+| Code | Discount |
+|------|----------|
+| `tarkhineh10` | 10% |
+| `off10` | 10% |
+| `welcome` | 15% |
 
 ---
 
-## کدهای تخفیف
+## Styling &amp; UI
 
-کدهای معتبر در مرحله پرداخت (بدون حساسیت به حروف بزرگ/کوچک):
-
-| کد | تخفیف |
-|----|--------|
-| `tarkhineh10` | ۱۰٪ |
-| `off10` | ۱۰٪ |
-| `welcome` | ۱۵٪ |
+- **Tailwind CSS 3** with custom theme tokens in `tailwind.config.js`
+- Brand palette: background `#F7F7F2`, cards `#FAF9F4` / `#FFFFFF`, forest green `#417f56` / `#1B5733`
+- **Estedad** Persian typeface with full `RTL` layout
+- Responsive design across mobile, tablet, and desktop
 
 ---
 
-## استایل و UI
-
-- **Tailwind CSS** با تم سفارشی در `tailwind.config.js`
-- رنگ اصلی برند: `#417f56`
-- مقیاس‌های رنگ: `tint-*`, `shade-*`, `secondery-*`
-- متغیرهای CSS سراسری در `src/index.css`
-- RTL در `index.html`: `<html dir="rtl">`
-
----
-
-## TypeScript
-
-پروژه با **strict mode** TypeScript نوشته شده است. تایپ‌های مشترک در `src/types/index.ts`:
-
-- `Product`, `User`, `Cart`, `CartProduct`, `Payment`
-- اینترفیس‌های request/response برای services
-
-بیلد قبل از bundle، type-check انجام می‌دهد:
+## Build &amp; Deployment
 
 ```bash
-npm run build   # اجرا: tsc -b && vite build
+# Production build (make sure yarn dev is stopped first)
+yarn build
+
+# Start production server
+yarn start
 ```
 
----
-
-## بیلد و استقرار
-
-### بیلد production
-
-```bash
-npm run build
-```
-
-خروجی در پوشه `dist/` قرار می‌گیرد.
-
-### پیش‌نمایش محلی
-
-```bash
-npm run preview
-```
-
-### استقرار (Deploy)
-
-این اپ یک SPA استاتیک است و روی سرویس‌های زیر قابل deploy است:
-
-- **Vercel** (هاست فعلی نسخه زنده)
-- Netlify
-- GitHub Pages
-- هر هاست فایل استاتیک
-
-برای SPA باید همه مسیرها به `index.html` redirect شوند (SPA fallback).
+Deployable on **Vercel** or any Node.js host supporting **Next.js 15**. Note that server-side crawler API routes require outbound network access to Tapsifood and Snappfood domains.
 
 ---
 
-## پشتیبانی مرورگر
+## Contact
 
-مرورگرهای مدرن (Chrome, Firefox, Safari, Edge). نیازمند:
+For questions or collaboration:
 
-- پشتیبانی ES2020
-- `localStorage`
-- اتصال اینترنت برای بارگذاری تصاویر محصول (CDN Unsplash)
+**Email:** [seyedalirafazi80@gmail.com](mailto:seyedalirafazi80@gmail.com)
 
 ---
 
-## تماس
+## License
 
-برای سؤال یا همکاری:
-
-**ایمیل:** [seyedalirafazi80@gmail.com](mailto:seyedalirafazi80@gmail.com)
-
----
-
-## مجوز
-
-پروژه خصوصی — تمامی حقوق محفوظ است مگر اینکه مالک مخزن خلاف آن را اعلام کند.
+Private repository — all rights reserved unless stated otherwise by the repository owner.

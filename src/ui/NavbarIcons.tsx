@@ -1,14 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
-import Modal from "./Modal";
-import { useForm } from "react-hook-form";
-import TextField from "./TextField";
-import useAuth from "../feachers/authentication/useAuth";
+import React from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { userPnaelUrl } from "../utils/UrlAddress";
-import { baseLogo } from "../icons/Base-icons";
-import { LoginCredentials, User } from "../types";
+import { User } from "../types";
 import { MinimalUserIcon } from "../icons/HomeIcons";
 
 interface NavbarIconsProps {
@@ -17,32 +12,14 @@ interface NavbarIconsProps {
 
 export default function NavbarIcons({ user }: NavbarIconsProps) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<LoginCredentials>();
-  const { createUser } = useAuth();
   const router = useRouter();
 
   const handelUser = () => {
     if (!user) {
-      setOpen(true);
-    }
-    if (user) {
+      router.push("/login");
+    } else {
       router.push("/dashboard");
     }
-  };
-
-  const onCkickSubmit = (data: LoginCredentials) => {
-    createUser(data, {
-      onSuccess: () => {
-        setOpen(false);
-        reset();
-      },
-    });
   };
 
   const circleBase =
@@ -52,7 +29,6 @@ export default function NavbarIcons({ user }: NavbarIconsProps) {
 
   return (
     <div className="flex items-center gap-2.5">
-      {/* User Account */}
       <button
         type="button"
         aria-label="حساب کاربری"
@@ -63,48 +39,6 @@ export default function NavbarIcons({ user }: NavbarIconsProps) {
       >
         <MinimalUserIcon className="w-[20px] h-[20px]" />
       </button>
-
-      <Modal open={open} onClose={() => setOpen(false)} logo={baseLogo}>
-        <div className="flex flex-col justify-center items-center gap-2 ">
-          <div>ورود / ثبت نام</div>
-          <div className="text-secondery-500 text-xs">
-            لطفا شماره تلفن معتبر و رمز عبور را وارد کنید
-          </div>
-          <form
-            className="w-full space-y-4"
-            onSubmit={handleSubmit(onCkickSubmit)}
-          >
-            <TextField
-              className="textField"
-              placeholder="شماره تلفن:"
-              errors={errors}
-              name="phoneNumber"
-              type="number"
-              register={register}
-              validationSchema={{
-                required: "تلفن همراه ضروری است",
-              }}
-            />
-            <TextField
-              className="textField"
-              placeholder=" رمز عبور:"
-              errors={errors}
-              name="password"
-              type="text"
-              register={register}
-              validationSchema={{
-                required: "رمز عبور همراه ضروری است",
-              }}
-            />
-            <button
-              type="submit"
-              className="w-full font-bold text-slate-50 bg-[#1E4F34] hover:bg-[#163B27] py-2.5 rounded-lg transition-colors"
-            >
-              ثبت نام / ورود
-            </button>
-          </form>
-        </div>
-      </Modal>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import type {
   LoginCredentials,
   Payment,
   Product,
+  RegisterCredentials,
   UpdateUserPayload,
   UserProfileResponse,
 } from "../types";
@@ -95,37 +96,96 @@ export function getProfile(): Promise<UserProfileResponse> {
   return delay(buildUserResponse(state));
 }
 
+function findUserKeyByIdentifier(state: AppState, identifier: string): string | null {
+  const normalized = identifier.trim().toLowerCase();
+  if (state.users[identifier.trim()]) return identifier.trim();
+  const entry = Object.entries(state.users).find(
+    ([key, user]) =>
+      key.toLowerCase() === normalized ||
+      (user.email && user.email.toLowerCase() === normalized) ||
+      (user.phoneNumber && user.phoneNumber.toLowerCase() === normalized)
+  );
+  return entry ? entry[0] : null;
+}
+
 export function loginUser({
   phoneNumber,
   password,
 }: LoginCredentials): Promise<{ message: string } & UserProfileResponse> {
   const state = loadState();
-  const phone = String(phoneNumber).trim();
+  const identifier = String(phoneNumber).trim();
 
-  if (!phone || !password) {
-    return reject("شماره تلفن و رمز عبور الزامی است");
+  if (!identifier || !password) {
+    return reject("شماره موبایل یا ایمیل و رمز عبور الزامی است");
   }
 
-  if (!state.users[phone]) {
-    state.users[phone] = {
-      phoneNumber: phone,
+  const existingKey = findUserKeyByIdentifier(state, identifier);
+  let activeKey = existingKey || identifier;
+
+  if (!existingKey) {
+    const isEmail = identifier.includes("@");
+    state.users[activeKey] = {
+      phoneNumber: isEmail ? "" : identifier,
       password,
       name: "",
-      email: "",
+      email: isEmail ? identifier : "",
       address: "",
       favoriteProduct: [],
     };
-    getCart(state, phone);
-    state.payments[phone] = [];
-  } else if (state.users[phone].password !== password) {
+    getCart(state, activeKey);
+    state.payments[activeKey] = [];
+  } else if (state.users[existingKey].password !== password) {
     return reject("رمز عبور اشتباه است");
   }
 
-  state.currentUserPhone = phone;
+  state.currentUserPhone = activeKey;
   saveState(state);
 
   return delay({
     message: "ورود با موفقیت انجام شد",
+    ...buildUserResponse(state),
+  });
+}
+
+export function registerUser({
+  name,
+  phoneNumber,
+  password,
+}: RegisterCredentials): Promise<{ message: string } & UserProfileResponse> {
+  const state = loadState();
+  const fullName = String(name).trim();
+  const identifier = String(phoneNumber).trim();
+
+  if (!fullName || !identifier || !password) {
+    return reject("لطفاً تمام فیلدها را تکمیل کنید");
+  }
+
+  if (password.length < 6) {
+    return reject("رمز عبور باید حداقل ۶ کاراکتر باشد");
+  }
+
+  const existingKey = findUserKeyByIdentifier(state, identifier);
+  if (existingKey) {
+    return reject("این حساب کاربری قبلاً ثبت شده است. لطفاً وارد شوید");
+  }
+
+  const isEmail = identifier.includes("@");
+  state.users[identifier] = {
+    phoneNumber: isEmail ? "" : identifier,
+    password,
+    name: fullName,
+    email: isEmail ? identifier : "",
+    address: "",
+    favoriteProduct: [],
+  };
+  getCart(state, identifier);
+  state.payments[identifier] = [];
+
+  state.currentUserPhone = identifier;
+  saveState(state);
+
+  return delay({
+    message: "ثبت نام با موفقیت انجام شد",
     ...buildUserResponse(state),
   });
 }

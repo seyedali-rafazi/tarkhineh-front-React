@@ -88,6 +88,12 @@ export interface LoginCredentials {
   password: string;
 }
 
+export interface RegisterCredentials {
+  name: string;
+  phoneNumber: string;
+  password: string;
+}
+
 export interface CouponPayload {
   couponCode: string;
 }

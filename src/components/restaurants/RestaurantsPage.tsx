@@ -14,6 +14,7 @@ import type {
   CrawlerResponse,
 } from "../../lib/crawler/types";
 import Footer from "../../ui/Footer";
+import useStickyMaxHeight from "../../hooks/useStickyMaxHeight";
 
 type SortOption = "default" | "popular" | "rating" | "cheapest" | "expensive";
 
@@ -74,6 +75,7 @@ export default function RestaurantsPage() {
 
   const categoryStripRef = useRef<HTMLDivElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
+  const sidebarMaxHeight = useStickyMaxHeight(sidebarRef, 16);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const loadingMoreRef = useRef(false);
 
@@ -675,9 +677,10 @@ export default function RestaurantsPage() {
           {/* RIGHT SIDEBAR (in RTL): FILTERS PANEL */}
           <aside
             ref={sidebarRef}
+            style={sidebarMaxHeight ? { maxHeight: `${sidebarMaxHeight}px` } : undefined}
             className={`${
               mobileFiltersOpen ? "block" : "hidden"
-            } lg:block w-full lg:w-[270px] xl:w-[280px] shrink-0 lg:sticky lg:top-24 rounded-[22px] bg-[#FAF9F5] border border-[#E7E7DF] p-5 shadow-[0_10px_30px_-16px_rgba(22,42,29,0.1)]`}
+            } lg:block w-full lg:w-[270px] xl:w-[280px] shrink-0 lg:sticky lg:top-24 lg:overflow-y-auto filter-sidebar-scroll rounded-[22px] bg-[#FAF9F5] border border-[#E7E7DF] p-5 shadow-[0_10px_30px_-16px_rgba(22,42,29,0.1)]`}
           >
             {/* Header */}
             <div className="flex items-center justify-between pb-4 border-b border-[#EAEAE2]">

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { usePathname } from "next/navigation";
 import Logo from "../ui/Logo";
 import { RxHamburgerMenu } from "react-icons/rx";
 import Sidebar from "./Sidebar";
@@ -9,8 +10,13 @@ import NavbarOptions from "./NavbarOptions";
 import useUser from "../feachers/authentication/useUser";
 
 function Navbar() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const { user } = useUser();
+
+  if (pathname === "/login" || pathname === "/signup") {
+    return null;
+  }
 
   return (
     <header className="w-full bg-[#F7F7F2]/95 backdrop-blur-md sticky top-0 z-[100] border-b border-[#EAEAE2]/80">

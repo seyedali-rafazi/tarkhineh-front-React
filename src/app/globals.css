@@ -402,3 +402,35 @@ input[type="radio"]:checked::before {
 .leaflet-control-zoom a:hover {
   background-color: #edf5ef !important;
 }
+
+/* Independent subtle scrolling for sticky filter sidebars */
+.filter-sidebar-scroll {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.filter-sidebar-scroll:hover {
+  scrollbar-color: #cbd1c8 transparent;
+}
+
+.filter-sidebar-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.filter-sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.filter-sidebar-scroll::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 9999px;
+}
+
+.filter-sidebar-scroll:hover::-webkit-scrollbar-thumb {
+  background-color: #cbd1c8;
+}
+
+.filter-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #9ba89d;
+}
