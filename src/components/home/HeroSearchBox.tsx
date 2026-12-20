@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import {
@@ -12,9 +12,18 @@ import {
   normalizePersianText,
   type SearchLocationOption,
 } from "../../data/searchConfig";
+import type { SearchedFoodItem } from "../../app/api/crawler/search/route";
 import useOutsideClick from "../../hooks/useOutsideClick";
 import useDropdownPlacement from "../../hooks/useDropdownPlacement";
 import LocationPickerModal from "./LocationPickerModal";
+
+function toPersianDigits(num: number | string): string {
+  return String(num).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+}
+
+function formatToman(price: number): string {
+  return `${toPersianDigits(price.toLocaleString("en-US"))} تومان`;
+}
 
 function UtensilsIcon({ className = "w-4 h-4" }: { className?: string }) {
   return (
@@ -100,12 +109,16 @@ export default function HeroSearchBox() {
   const [locationDropdownOpen, setLocationDropdownOpen] = useState(false);
   const [mapModalOpen, setMapModalOpen] = useState(false);
 
+  const [previewItems, setPreviewItems] = useState<SearchedFoodItem[]>([]);
+  const [isLoadingPreview, setIsLoadingPreview] = useState(false);
+  const [brokenPreviewImages, setBrokenPreviewImages] = useState<Record<string, boolean>>({});
+
   const inputRef = useRef<HTMLInputElement>(null);
   const foodBoxRef = useOutsideClick<HTMLDivElement>(() => setFoodDropdownOpen(false));
   const locationBoxRef = useOutsideClick<HTMLDivElement>(() => setLocationDropdownOpen(false));
 
   const locationPlacement = useDropdownPlacement(locationBoxRef, locationDropdownOpen, 340);
-  const foodPlacement = useDropdownPlacement(foodBoxRef, foodDropdownOpen, 220);
+  const foodPlacement = useDropdownPlacement(foodBoxRef, foodDropdownOpen, 380);
 
   const filteredSuggestions = useMemo(() => {
     const norm = normalizePersianText(query);
@@ -116,6 +129,46 @@ export default function HeroSearchBox() {
   }, [query]);
 
   const activeLocation = customLocation || location;
+
+  // Fetch live TapsiFood food items with prices when search dropdown is open
+  useEffect(() => {
+    if (!foodDropdownOpen) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setIsLoadingPreview(true);
+      try {
+        const params = new URLSearchParams();
+        if (query.trim()) params.set("q", query.trim());
+        params.set("lat", activeLocation.lat.toFixed(4));
+        params.set("lon", activeLocation.lon.toFixed(4));
+        params.set("pageSize", "6");
+
+        const res = await fetch(`/api/crawler/search?${params.toString()}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { items?: SearchedFoodItem[] };
+        if (Array.isArray(data.items)) {
+          setPreviewItems(data.items.slice(0, 6));
+        }
+      } catch (err) {
+        if ((err as Error)?.name !== "AbortError") {
+          setPreviewItems([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoadingPreview(false);
+        }
+      }
+    }, query.trim() ? 350 : 0);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [foodDropdownOpen, query, activeLocation.lat, activeLocation.lon]);
 
   const navigateToSearch = (opts?: {
     overrideQuery?: string;
@@ -424,7 +477,7 @@ export default function HeroSearchBox() {
             />
           </button>
 
-          {/* Food Suggestions Dropdown */}
+          {/* Food Suggestions & Live TapsiFood Items Dropdown */}
           {foodDropdownOpen && (
             <div
               style={{ maxHeight: `${foodPlacement.maxHeight}px` }}
@@ -434,33 +487,129 @@ export default function HeroSearchBox() {
                   : "top-[calc(100%+10px)]"
               }`}
             >
-              <div className="text-[11.5px] font-bold text-[#6A746E] mb-2 px-1">
-                {query.trim() ? "پیشنهادهای مرتبط" : "جستجوهای پرطرفدار"}
-              </div>
-              {filteredSuggestions.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {filteredSuggestions.map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => {
-                        setQuery(item);
-                        navigateToSearch({ overrideQuery: item });
-                      }}
-                      className="rounded-full bg-white hover:bg-[#1B5733] text-[#28312B] hover:text-white border border-[#E5E8E0] hover:border-[#1B5733] px-3.5 py-1.5 text-[12px] font-semibold transition-all"
-                    >
-                      {item}
-                    </button>
-                  ))}
+              {/* Live food items with prices */}
+              <div className="mb-3">
+                <div className="flex items-center justify-between px-1 mb-2">
+                  <span className="text-[11.5px] font-bold text-[#1E4F34]">
+                    {query.trim()
+                      ? `آیتم‌های غذایی برای «${query.trim()}»`
+                      : "آیتم‌های غذایی پیشنهادی"}
+                  </span>
+                  <span className="text-[10px] font-semibold bg-[#E7F2EA] text-[#1E4F34] px-2 py-0.5 rounded-full">
+                    تپسی‌فود
+                  </span>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => navigateToSearch()}
-                  className="w-full text-right rounded-2xl bg-white hover:bg-[#E7F2EA] border border-[#E5E8E0] px-3.5 py-2.5 text-[13px] font-semibold text-[#1F5337] transition-colors"
-                >
-                  جستجوی «{query.trim()}» در تمام رستوران‌های اطراف
-                </button>
+
+                {isLoadingPreview ? (
+                  <div className="flex flex-col gap-2">
+                    {Array.from({ length: 3 }).map((_, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center gap-3 p-2 rounded-2xl bg-white border border-[#ECEEE6] animate-pulse"
+                      >
+                        <div className="w-12 h-12 rounded-xl bg-[#E6E8E2] shrink-0" />
+                        <div className="flex-1 space-y-1.5">
+                          <div className="h-3 w-2/3 rounded bg-[#E6E8E2]" />
+                          <div className="h-2.5 w-1/2 rounded bg-[#ECEEE9]" />
+                        </div>
+                        <div className="h-6 w-20 rounded-lg bg-[#E6E8E2] shrink-0" />
+                      </div>
+                    ))}
+                  </div>
+                ) : previewItems.length > 0 ? (
+                  <div className="flex flex-col gap-1.5">
+                    {previewItems.map((item) => {
+                      const imgSrc =
+                        brokenPreviewImages[item.id] || !item.image
+                          ? "/styles/main.png"
+                          : item.image;
+                      return (
+                        <a
+                          key={item.id}
+                          href={item.orderUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => setFoodDropdownOpen(false)}
+                          className="group flex items-center gap-3 p-2 rounded-2xl bg-white hover:bg-[#F1F7F3] border border-[#E9EBE3] hover:border-[#BED6C3] transition-all"
+                        >
+                          <img
+                            src={imgSrc}
+                            alt={item.name}
+                            onError={() =>
+                              setBrokenPreviewImages((prev) => ({
+                                ...prev,
+                                [item.id]: true,
+                              }))
+                            }
+                            className="w-12 h-12 rounded-xl object-cover shrink-0 bg-[#ECEEE8]"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[13px] font-bold text-[#1E2520] group-hover:text-[#1B5733] truncate">
+                              {item.name}
+                            </div>
+                            <div className="text-[11px] text-[#6E7771] truncate mt-0.5 flex items-center gap-1.5">
+                              <span className="truncate">{item.restaurant}</span>
+                              <span className="text-[#C7CBC4]">•</span>
+                              <span className="shrink-0 text-[#1E4F34] font-medium">
+                                {item.sourceLabel}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="shrink-0 flex flex-col items-end">
+                            {item.price > 0 ? (
+                              <span className="rounded-lg bg-[#EDF4EE] text-[#1B5733] text-[11.5px] font-extrabold px-2 py-1 whitespace-nowrap">
+                                {formatToman(item.price)}
+                              </span>
+                            ) : (
+                              <span className="rounded-lg bg-[#F3F4EE] text-[#4C5650] text-[10.5px] font-bold px-2 py-1 whitespace-nowrap">
+                                مشاهده
+                              </span>
+                            )}
+                          </div>
+                        </a>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => navigateToSearch()}
+                      className="mt-1 w-full text-center rounded-xl bg-[#1E4F34] hover:bg-[#173E29] text-white py-2 text-[12px] font-bold transition-colors"
+                    >
+                      مشاهده همه نتایج{query.trim() ? ` برای «${query.trim()}»` : ""}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => navigateToSearch()}
+                    className="w-full text-right rounded-2xl bg-white hover:bg-[#E7F2EA] border border-[#E5E8E0] px-3.5 py-2.5 text-[12.5px] font-semibold text-[#1F5337] transition-colors"
+                  >
+                    جستجوی «{query.trim() || "همه غذاها"}» در صفحه نتایج
+                  </button>
+                )}
+              </div>
+
+              {/* Quick suggestion chips */}
+              {filteredSuggestions.length > 0 && (
+                <div className="pt-2.5 border-t border-[#E6E8E0]">
+                  <div className="text-[11px] font-bold text-[#6A746E] mb-2 px-1">
+                    {query.trim() ? "پیشنهادهای مرتبط" : "جستجوهای پرطرفدار"}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {filteredSuggestions.map((item) => (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => {
+                          setQuery(item);
+                          navigateToSearch({ overrideQuery: item });
+                        }}
+                        className="rounded-full bg-white hover:bg-[#1B5733] text-[#28312B] hover:text-white border border-[#E5E8E0] hover:border-[#1B5733] px-3 py-1 text-[11.5px] font-semibold transition-all"
+                      >
+                        {item}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
           )}

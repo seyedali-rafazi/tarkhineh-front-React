@@ -2,7 +2,7 @@ import React from "react";
 import NavbarOption from "./NavbarOption";
 import { TbHome, TbBuildingStore, TbAlbum, TbUsers, TbPhoneCall } from "react-icons/tb";
 
-const pageLinks = [
+export const pageLinks = [
   {
     icon: <TbHome className="w-5 h-5" />,
     text: "صفحه اصلی",

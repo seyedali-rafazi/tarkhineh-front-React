@@ -1,16 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import HeroBanner from "./HeroBanner";
 import HeroSearchBox from "./HeroSearchBox";
-import CategoryBar, { type CategoryId } from "./CategoryBar";
 import PopularRestaurants from "./PopularRestaurants";
 import MenuInroduction from "./MenuInroduction";
 import Footer from "../../ui/Footer";
 
 function HomeLayout() {
-  const [selectedCategory, setSelectedCategory] = useState<CategoryId>("all");
-
   return (
     <div className="w-full min-h-screen bg-[#F7F7F2] relative overflow-x-clip flex flex-col">
       {/* Subtle botanical background leaf watermark on left edge */}
@@ -35,11 +32,7 @@ function HomeLayout() {
       <main className="relative z-10 w-full max-w-[1320px] mx-auto px-4 sm:px-6 flex flex-col gap-6 sm:gap-7">
         <HeroBanner />
         <HeroSearchBox />
-        <CategoryBar
-          selectedCategory={selectedCategory}
-          onSelectCategory={setSelectedCategory}
-        />
-        <PopularRestaurants selectedCategory={selectedCategory} />
+        <PopularRestaurants />
         <div className="pt-2">
           <MenuInroduction />
         </div>

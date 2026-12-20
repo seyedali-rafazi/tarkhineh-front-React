@@ -340,8 +340,6 @@ function mapRestaurantToSearchItems(
       (item) =>
         item.name &&
         item.price > 0 &&
-        typeof item.image === "string" &&
-        /^https?:\/\//i.test(item.image) &&
         typeof item.orderUrl === "string" &&
         /^https?:\/\//i.test(item.orderUrl)
     )
@@ -359,6 +357,14 @@ function mapRestaurantToSearchItems(
             ? "dessert"
             : item.category;
 
+      const resolvedImage =
+        typeof item.image === "string" && /^https?:\/\//i.test(item.image)
+          ? item.image
+          : typeof restaurant.image === "string" &&
+              /^https?:\/\//i.test(restaurant.image)
+            ? restaurant.image
+            : "";
+
       return {
         id: item.id,
         name: item.name,
@@ -366,17 +372,18 @@ function mapRestaurantToSearchItems(
         restaurant: restaurant.name,
         restaurantSlug: restaurant.slug,
         restaurantRating: restaurant.rating || vendorRef.rating,
-        sourceLabel: restaurant.sourceLabel,
+        sourceLabel: restaurant.sourceLabel || "تپسی‌فود",
         price: item.price,
         originalPrice: item.originalPrice,
         discountPercentage: item.discountPercentage,
         rating: item.rating,
         section,
         categories: cats,
-        image: item.image,
+        image: resolvedImage,
         orderUrl: item.orderUrl,
         etaMinutes: restaurant.etaMinutes ?? vendorRef.etaMinutes,
         deliveryFee: restaurant.deliveryFee ?? vendorRef.deliveryFee,
+        resultType: "dish",
       };
     });
 }
@@ -696,8 +703,37 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // If Tapsifood has zero coverage in this city (e.g. Isfahan, Tabriz, Karaj, Rasht, Ahvaz...),
-    // automatically fall back to Snappfood's Iran-wide live vendor search API.
+    let searchLat = lat;
+    let searchLon = lon;
+    let fallbackNotice: string | undefined;
+
+    // If Tapsifood has zero coverage in this city, check Tapsifood's Tehran hub first
+    // so users still get real food items with prices from Tapsifood.
+    if (combinedRefs.length === 0) {
+      const defaultLists = await Promise.all(
+        businessTypes.map((bt) =>
+          fetchVendorList(DEFAULT_LOCATION.lat, DEFAULT_LOCATION.lon, bt)
+        )
+      );
+      const defaultMaxLen = defaultLists.reduce((m, l) => Math.max(m, l.length), 0);
+      for (let i = 0; i < defaultMaxLen; i++) {
+        for (const list of defaultLists) {
+          const ref = list[i];
+          if (ref && !seenCodes.has(ref.vendorCode)) {
+            seenCodes.add(ref.vendorCode);
+            combinedRefs.push(ref);
+          }
+        }
+      }
+      if (combinedRefs.length > 0) {
+        searchLat = DEFAULT_LOCATION.lat;
+        searchLon = DEFAULT_LOCATION.lon;
+        fallbackNotice =
+          "تپسی‌فود در این محدوده فعال نبود؛ آیتم‌های غذایی واقعی تپسی‌فود از تهران نمایش داده می‌شوند.";
+      }
+    }
+
+    // Only fall back to Snappfood if Tapsifood itself is completely unavailable.
     if (combinedRefs.length === 0) {
       const sf = await fetchSnappfoodFallback({
         lat,
@@ -770,7 +806,7 @@ export async function GET(req: NextRequest) {
       scannedThisRequest += takeCount;
 
       const batchMenus = await Promise.all(
-        batch.map((ref) => fetchVendorMenu(ref, lat, lon))
+        batch.map((ref) => fetchVendorMenu(ref, searchLat, searchLon))
       );
 
       // Interleave items across vendors for visual variety
@@ -806,14 +842,16 @@ export async function GET(req: NextRequest) {
       items: sortedItems,
       query: rawQuery,
       category,
-      lat,
-      lon,
+      lat: searchLat,
+      lon: searchLon,
       vendorOffset,
       nextVendorOffset: cursor,
       scannedVendors: cursor,
       totalVendors: prioritizedRefs.length,
       hasMore,
       count: sortedItems.length,
+      sourceMode: "tapsifood",
+      ...(fallbackNotice ? { fallbackNotice } : {}),
     });
   } catch (err) {
     return NextResponse.json(
