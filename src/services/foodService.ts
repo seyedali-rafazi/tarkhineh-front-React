@@ -1,4 +1,5 @@
 import { filterProducts, getProductById } from "../data/products";
+import { apiRequest } from "./apiClient";
 import type { ProductListResponse, ProductDetailResponse } from "../types";
 
 export function getAllFood(qs?: string): Promise<ProductListResponse> {
@@ -31,8 +32,34 @@ export function getFoodById(id: string): Promise<ProductDetailResponse> {
   return Promise.resolve({ product });
 }
 
+export function getUserFavourit(
+  productId: string
+): Promise<{ message: string; isFavorite: boolean; productId: string }> {
+  const product = getProductById(productId);
+  return apiRequest<{ message: string; isFavorite: boolean; productId: string }>(
+    "/favorites/toggle",
+    {
+      method: "POST",
+      body: {
+        productId,
+        ...(product
+          ? {
+              title: product.title,
+              description: product.description,
+              price: product.price,
+              offPrice: product.offPrice,
+              discount: product.discount,
+              category: product.category,
+              foodGroup: product.foodGroup,
+              imageLink: product.imageLink,
+            }
+          : {}),
+      },
+    }
+  );
+}
+
 export {
-  toggleFavorite as getUserFavourit,
   addToCart as addToCard,
   removeFromCart as removeOneCard,
   deleteProductFromCart as deleteFromCart,

@@ -1,10 +1,4 @@
-import {
-  loginUser,
-  registerUser,
-  getProfile,
-  updateUserProfile,
-  logoutUser,
-} from "../store/localStore";
+import { apiRequest, setAccessToken } from "./apiClient";
 import type {
   LoginCredentials,
   RegisterCredentials,
@@ -12,28 +6,66 @@ import type {
   UserProfileResponse,
 } from "../types";
 
-export function getOtp(
-  data: LoginCredentials
-): Promise<{ message: string } & UserProfileResponse> {
-  return loginUser(data);
+type AuthApiResponse = {
+  message: string;
+  accessToken?: string;
+} & UserProfileResponse;
+
+export async function getOtp(data: LoginCredentials): Promise<AuthApiResponse> {
+  const res = await apiRequest<AuthApiResponse>("/auth/login", {
+    method: "POST",
+    body: data,
+  });
+  if (res.accessToken) {
+    setAccessToken(res.accessToken);
+  }
+  return res;
 }
 
-export function signupUser(
+export async function signupUser(
   data: RegisterCredentials
-): Promise<{ message: string } & UserProfileResponse> {
-  return registerUser(data);
+): Promise<AuthApiResponse> {
+  const res = await apiRequest<AuthApiResponse>("/auth/register", {
+    method: "POST",
+    body: data,
+  });
+  if (res.accessToken) {
+    setAccessToken(res.accessToken);
+  }
+  return res;
 }
 
-export function getUser(): Promise<UserProfileResponse> {
-  return getProfile();
+export async function getUser(): Promise<UserProfileResponse> {
+  try {
+    return await apiRequest<UserProfileResponse>("/auth/me");
+  } catch (err: any) {
+    if (err?.status === 401) {
+      setAccessToken(null);
+      return {
+        user: null,
+        cart: { productDetail: [] },
+        payments: [],
+      };
+    }
+    throw err;
+  }
 }
 
 export function setupdateUser(
   data: UpdateUserPayload
 ): Promise<{ message: string } & UserProfileResponse> {
-  return updateUserProfile(data);
+  return apiRequest<{ message: string } & UserProfileResponse>("/auth/me", {
+    method: "PATCH",
+    body: data,
+  });
 }
 
-export function userLogout(): Promise<{ message: string }> {
-  return logoutUser();
+export async function userLogout(): Promise<{ message: string }> {
+  try {
+    return await apiRequest<{ message: string }>("/auth/logout", {
+      method: "POST",
+    });
+  } finally {
+    setAccessToken(null);
+  }
 }

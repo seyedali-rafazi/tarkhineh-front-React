@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import toast from "react-hot-toast";
+import { createTicket } from "../../services/ticketService";
 
 const QUICK_INFO_CARDS = [
   {
@@ -117,10 +118,11 @@ function CalllLayout() {
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const formRef = useRef<HTMLDivElement>(null);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!fullName.trim()) {
       toast.error("لطفاً نام و نام خانوادگی خود را وارد کنید");
@@ -136,11 +138,26 @@ function CalllLayout() {
       return;
     }
 
-    toast.success("پیام شما با موفقیت ارسال شد. به‌زودی با شما تماس می‌گیریم.");
-    setFullName("");
-    setEmail("");
-    setSubject("");
-    setMessage("");
+    setIsSubmitting(true);
+    try {
+      const res = await createTicket({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        subject: subject.trim() || "سایر موارد",
+        message: message.trim(),
+      });
+      toast.success(
+        res.message || "پیام شما با موفقیت ارسال شد. به‌زودی با شما تماس می‌گیریم."
+      );
+      setFullName("");
+      setEmail("");
+      setSubject("");
+      setMessage("");
+    } catch (err: any) {
+      toast.error(err?.message || "خطا در ارسال تیکت. لطفاً دوباره تلاش کنید.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const scrollToForm = () => {
@@ -613,7 +630,8 @@ function CalllLayout() {
                 {/* Submit Pill Button */}
                 <button
                   type="submit"
-                  className="mt-1 w-full rounded-full bg-[#244E34] hover:bg-[#1B3D28] active:scale-[0.99] text-white py-3 text-[14px] font-semibold flex items-center justify-center gap-2 shadow-[0_10px_24px_-8px_rgba(36,78,52,0.5)] transition-all duration-200"
+                  disabled={isSubmitting}
+                  className="mt-1 w-full rounded-full bg-[#244E34] hover:bg-[#1B3D28] active:scale-[0.99] text-white py-3 text-[14px] font-semibold flex items-center justify-center gap-2 shadow-[0_10px_24px_-8px_rgba(36,78,52,0.5)] transition-all duration-200 disabled:opacity-70"
                 >
                   <svg
                     viewBox="0 0 24 24"
