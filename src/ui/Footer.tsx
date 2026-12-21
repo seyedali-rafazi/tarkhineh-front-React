@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
+import { subscribeNewsletter } from "../services/newsletterService";
 
 const QUICK_LINKS = [
   { label: "صفحه اصلی", href: "/" },
@@ -10,7 +11,6 @@ const QUICK_LINKS = [
   { label: "رستوران‌ها", href: "/restaurants" },
   { label: "منو", href: "/branch-menu/mainfood" },
   { label: "تماس با ما", href: "/call-us" },
-  { label: "سوالات متداول", href: "/about" },
 ];
 
 function FooterBrandIcon({ className = "w-9 h-9" }: { className?: string }) {
@@ -149,10 +149,13 @@ function TelegramIcon() {
 
 function Footer() {
   const [email, setEmail] = useState("");
+  const [isSubscribing, setIsSubscribing] = useState(false);
 
-  const handleNewsletterSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleNewsletterSubmit = async (
+    e: React.FormEvent<HTMLFormElement>
+  ) => {
     e.preventDefault();
-    const trimmed = email.trim();
+    const trimmed = email.trim().toLowerCase();
     const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
 
     if (!trimmed) {
@@ -165,8 +168,16 @@ function Footer() {
       return;
     }
 
-    toast.success("عضویت شما در خبرنامه با موفقیت انجام شد");
-    setEmail("");
+    setIsSubscribing(true);
+    try {
+      const res = await subscribeNewsletter(trimmed);
+      toast.success(res.message || "عضویت شما در خبرنامه با موفقیت انجام شد");
+      setEmail("");
+    } catch (err: any) {
+      toast.error(err?.message || "خطا در عضویت در خبرنامه");
+    } finally {
+      setIsSubscribing(false);
+    }
   };
 
   const scrollToTop = () => {
@@ -396,8 +407,9 @@ function Footer() {
                   />
                   <button
                     type="submit"
+                    disabled={isSubscribing}
                     aria-label="عضویت در خبرنامه"
-                    className="shrink-0 w-12 h-9 rounded-full bg-[#5F946B] hover:bg-[#6FA97C] active:scale-95 text-white flex items-center justify-center transition-all duration-200 shadow-sm"
+                    className="shrink-0 w-12 h-9 rounded-full bg-[#5F946B] hover:bg-[#6FA97C] active:scale-95 text-white flex items-center justify-center transition-all duration-200 shadow-sm disabled:opacity-60"
                   >
                     <svg
                       viewBox="0 0 24 24"
@@ -420,30 +432,6 @@ function Footer() {
           <div className="mt-12 pt-5 border-t border-white/10 flex flex-col-reverse md:flex-row items-center justify-between gap-5">
             {/* Right Side (in RTL): Trust Badges */}
             <div className="flex flex-wrap items-center justify-center gap-3">
-              {/* Secure Payment Pill */}
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-[12px] text-[#E0E8E2]">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  className="w-4 h-4 text-[#DCE6DF]"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M12 3L5 6V11.5C5 16.05 7.98 20.22 12 21.5C16.02 20.22 19 16.05 19 11.5V6L12 3Z"
-                    fill="currentColor"
-                    opacity="0.9"
-                  />
-                  <path
-                    d="M9.2 12.2L11.1 14.1L15 10.2"
-                    stroke="#162A1D"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span>پرداخت امن</span>
-              </div>
-
               {/* eNamad Pill */}
               <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-[11px] text-[#DCE5DF]">
                 <svg

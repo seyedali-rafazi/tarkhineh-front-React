@@ -269,7 +269,7 @@ function MenuInroduction() {
 
               <button
                 type="button"
-                onClick={() => router.push("/about")}
+                onClick={() => router.push("/restaurants")}
                 className="mt-6 group inline-flex items-center gap-3 rounded-full border border-white/35 bg-white/[0.04] hover:bg-[#5E9A6D] hover:border-[#6FB581] px-6 py-2.5 text-[13.5px] font-medium text-white transition-all duration-200"
               >
                 <span>اطلاعات بیشتر</span>

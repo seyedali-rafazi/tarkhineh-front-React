@@ -8,8 +8,10 @@ import toast from "react-hot-toast";
 import {
   FiArrowRight,
   FiArrowUpLeft,
+  FiBell,
   FiCheckCircle,
   FiClock,
+  FiCopy,
   FiGrid,
   FiHeart,
   FiLogOut,
@@ -21,6 +23,7 @@ import {
   FiSend,
   FiShield,
   FiTag,
+  FiTrash2,
   FiUser,
   FiUserCheck,
   FiUsers,
@@ -44,9 +47,19 @@ import {
   type Ticket,
   type TicketStatus,
 } from "../../services/ticketService";
+import {
+  deleteNewsletterSubscriber,
+  getNewsletterSubscribers,
+} from "../../services/newsletterService";
 import { USER_ROLE } from "../../types";
 
-type AdminTab = "overview" | "users" | "admins" | "support-messages" | "tickets";
+type AdminTab =
+  | "overview"
+  | "users"
+  | "admins"
+  | "support-messages"
+  | "tickets"
+  | "newsletter";
 
 const TAB_TITLES: Record<AdminTab, string> = {
   overview: "داشبورد مدیریت",
@@ -54,6 +67,7 @@ const TAB_TITLES: Record<AdminTab, string> = {
   admins: "مدیریت مدیران",
   "support-messages": "پیام های پشتیبانی",
   tickets: "تیکت‌ها",
+  newsletter: "اعضای خبرنامه",
 };
 
 const TICKET_STATUS_META: Record<
@@ -155,6 +169,7 @@ export default function AdminDashboard() {
 
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
   const [chatComposer, setChatComposer] = useState("");
+  const [newsletterSearch, setNewsletterSearch] = useState("");
 
   const isAdmin =
     user?.role === USER_ROLE.ADMIN || user?.role === USER_ROLE.SUPER_ADMIN;
@@ -189,6 +204,23 @@ export default function AdminDashboard() {
     queryFn: () => getAllTickets("CHAT_TICKET"),
     enabled: isAdmin && activeTab === "tickets",
     refetchInterval: activeTab === "tickets" ? 15000 : false,
+  });
+
+  const newsletterQuery = useQuery({
+    queryKey: ["admin", "newsletter", newsletterSearch],
+    queryFn: () => getNewsletterSubscribers(newsletterSearch),
+    enabled: isAdmin && activeTab === "newsletter",
+  });
+
+  const deleteSubscriberMutation = useMutation({
+    mutationFn: (id: string) => deleteNewsletterSubscriber(id),
+    onSuccess: (res) => {
+      toast.success(res.message || "ایمیل حذف شد");
+      queryClient.invalidateQueries({ queryKey: ["admin", "newsletter"] });
+    },
+    onError: (err: any) => {
+      toast.error(err?.message || "خطا در حذف ایمیل");
+    },
   });
 
   const roleMutation = useMutation({
@@ -414,6 +446,7 @@ export default function AdminDashboard() {
     { id: "admins", label: "مدیریت مدیران", icon: FiShield },
     { id: "support-messages", label: "پیام های پشتیبانی", icon: FiMail },
     { id: "tickets", label: "تیکت‌ها", icon: FiMessageSquare },
+    { id: "newsletter", label: "خبرنامه", icon: FiBell },
   ];
 
   const stats = overviewQuery.data?.stats;
@@ -1368,6 +1401,111 @@ export default function AdminDashboard() {
                 </div>
               </div>
             </div>
+          )}
+
+          {/* ==================== TAB: NEWSLETTER ==================== */}
+          {activeTab === "newsletter" && (
+            <section className="rounded-2xl bg-[#FCFCF9] border border-[#E6E4DC] p-5 sm:p-6 shadow-[0_6px_24px_-16px_rgba(22,56,28,0.14)]">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+                <div>
+                  <h2 className="text-[15.5px] font-extrabold text-[#181C17]">
+                    اعضای خبرنامه
+                  </h2>
+                  <p className="text-[12px] text-[#60665B] mt-0.5">
+                    {toPersianDigits(newsletterQuery.data?.total ?? 0)} ایمیل عضو
+                    شده است
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="relative">
+                    <FiSearch className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7E8279]" />
+                    <input
+                      type="text"
+                      value={newsletterSearch}
+                      onChange={(e) => setNewsletterSearch(e.target.value)}
+                      placeholder="جستجوی ایمیل..."
+                      className="h-10 w-60 rounded-xl border border-[#DFDDD4] bg-[#F5F4EF] pr-10 pl-3 text-[13px] text-[#353D37] placeholder:text-[#7E8279] focus:border-[#16381C]/50 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  {(newsletterQuery.data?.subscribers ?? []).length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const emails = (newsletterQuery.data?.subscribers ?? [])
+                          .map((s) => s.email)
+                          .join(", ");
+                        navigator.clipboard?.writeText(emails);
+                        toast.success("لیست ایمیل‌ها کپی شد");
+                      }}
+                      className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#16381C] px-4 text-[12.5px] font-bold text-white hover:bg-[#102B15] transition-colors"
+                    >
+                      <FiCopy className="h-3.5 w-3.5" />
+                      کپی همه
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {newsletterQuery.isLoading ? (
+                <p className="py-10 text-center text-[13px] text-[#7E8279]">
+                  در حال بارگذاری اعضای خبرنامه...
+                </p>
+              ) : (newsletterQuery.data?.subscribers ?? []).length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#D6D3C8] bg-[#F5F4EF] p-10 text-center text-[13px] text-[#60665B]">
+                  هنوز هیچ ایمیلی در خبرنامه عضو نشده است.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[520px] border-collapse text-right">
+                    <thead>
+                      <tr className="border-b border-[#E6E4DC] text-[12px] font-bold text-[#60665B]">
+                        <th className="py-3 px-3">#</th>
+                        <th className="py-3 px-3">ایمیل</th>
+                        <th className="py-3 px-3">تاریخ عضویت</th>
+                        <th className="py-3 px-3 text-center">حذف</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#ECECE4] text-[13px]">
+                      {(newsletterQuery.data?.subscribers ?? []).map(
+                        (sub, idx) => (
+                          <tr
+                            key={sub.id}
+                            className="hover:bg-[#F5F4EF] transition-colors"
+                          >
+                            <td className="py-3.5 px-3 text-[#7E8279]">
+                              {toPersianDigits(idx + 1)}
+                            </td>
+                            <td
+                              className="py-3.5 px-3 font-semibold text-[#181C17]"
+                              dir="ltr"
+                            >
+                              <div className="text-right">{sub.email}</div>
+                            </td>
+                            <td className="py-3.5 px-3 text-[12px] text-[#60665B]">
+                              {formatPersianDate(sub.createdAt)}
+                            </td>
+                            <td className="py-3.5 px-3 text-center">
+                              <button
+                                type="button"
+                                disabled={deleteSubscriberMutation.isPending}
+                                onClick={() =>
+                                  deleteSubscriberMutation.mutate(sub.id)
+                                }
+                                aria-label="حذف از خبرنامه"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#C8433B] hover:bg-rose-50 transition-colors disabled:opacity-50"
+                              >
+                                <FiTrash2 className="h-4 w-4" />
+                              </button>
+                            </td>
+                          </tr>
+                        )
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
           )}
         </main>
       </div>

@@ -1,4 +1,7 @@
-import { ReactNode, useEffect } from "react";
+"use client";
+
+import { ReactNode, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { TbX } from "react-icons/tb";
 import useOutsideClick from "../hooks/useOutsideClick";
 
@@ -11,34 +14,61 @@ interface ModalProps {
 
 function Modal({ open, children, onClose, logo }: ModalProps) {
   const modalref = useOutsideClick<HTMLDivElement>(onClose);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    if (open) {
-      document.body.classList.add("overflow-hidden");
-    } else {
-      document.body.classList.remove("overflow-hidden");
-    }
-  }, [open]);
+    setMounted(true);
+  }, []);
 
-  return (
-    open && (
-      <div className="backdrop-blur-sm absolute top-0 left-0 right-0 bottom-0 w-full h-screen bg-secondery-800 bg-opacity-30 modal">
-        <div
-          ref={modalref}
-          className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-secondery-50 rounded-lg p-4 transition-all duration-500 ease-out w-[calc(100vw-2rem)] md:max-w-lg max-h-[calc(100vh-2rem)] z-1001"
-        >
-          <div className="relative flex flex-col items-center">
-            <div className="flex justify-center w-full mb-4">
-              <div className="font-bold">{logo}</div>
-              <button onClick={onClose} className="absolute top-1 left-3">
-                <TbX className="w-6 h-6" />
-              </button>
+  useEffect(() => {
+    if (!open) {
+      document.body.classList.remove("overflow-hidden");
+      return;
+    }
+
+    document.body.classList.add("overflow-hidden");
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.classList.remove("overflow-hidden");
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open, onClose]);
+
+  if (!open || !mounted) return null;
+
+  return createPortal(
+    <div
+      dir="rtl"
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-[#102615]/40 p-4 backdrop-blur-sm modal"
+    >
+      <div
+        ref={modalref}
+        className="relative w-full max-w-md rounded-3xl border border-[#E6E4DC] bg-[#FCFCF9] p-6 shadow-[0_24px_64px_-20px_rgba(16,38,21,0.38)] max-h-[calc(100vh-2rem)] overflow-y-auto"
+      >
+        <div className="relative flex flex-col items-center">
+          <div className="mb-4 flex w-full items-center justify-center">
+            <div className="text-[17px] font-extrabold text-[#181C17]">
+              {logo}
             </div>
-            <div className="w-full">{children}</div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="بستن"
+              className="absolute left-0 top-0 rounded-xl p-1.5 text-[#60665B] transition-colors hover:bg-[#EAE8DF] hover:text-[#181C17]"
+            >
+              <TbX className="h-5 w-5" />
+            </button>
           </div>
+          <div className="w-full">{children}</div>
         </div>
       </div>
-    )
+    </div>,
+    document.body
   );
 }
 

@@ -14,19 +14,23 @@ function Exist({ open, onClose }: ExistProps) {
   };
 
   return (
-    <Modal logo=" خروج" open={open} onClose={onClose}>
-      <div className="flex flex-col w-full justify-center items-center gap-8 mt-5">
-        <p>آیا میخواهید خارج شوید؟</p>
-        <div className="flex gap-3">
+    <Modal logo="خروج از حساب" open={open} onClose={onClose}>
+      <div className="flex w-full flex-col items-center justify-center gap-6 pt-1">
+        <p className="text-center text-[14px] text-[#4C5248]">
+          آیا مطمئن هستید که می‌خواهید از حساب کاربری خود خارج شوید؟
+        </p>
+        <div className="grid w-full grid-cols-2 gap-3">
           <button
+            type="button"
             onClick={onClose}
-            className="bg-primary font-bold  min-w-24 px-3 sm:px-16 py-2 text-secondery-50 rounded-lg"
+            className="h-11 rounded-2xl border border-[#DFDDD4] bg-[#F5F4EF] text-[13.5px] font-bold text-[#353D37] transition-colors hover:bg-[#EAE8DF]"
           >
             لغو
           </button>
           <button
+            type="button"
             onClick={handleLogout}
-            className="bg-red-500 font-bold px-3 min-w-24 sm:px-16 py-2 text-secondery-50 rounded-lg"
+            className="h-11 rounded-2xl bg-[#C8433B] text-[13.5px] font-bold text-white transition-colors hover:bg-[#A8332C]"
           >
             خروج
           </button>

@@ -5,6 +5,8 @@ import HeroBanner from "./HeroBanner";
 import HeroSearchBox from "./HeroSearchBox";
 import PopularRestaurants from "./PopularRestaurants";
 import MenuInroduction from "./MenuInroduction";
+import SeoContentSection from "../seo/SeoContentSection";
+import { SEO_CONTENT } from "../seo/seoContent";
 import Footer from "../../ui/Footer";
 
 function HomeLayout() {
@@ -37,6 +39,8 @@ function HomeLayout() {
           <MenuInroduction />
         </div>
       </main>
+
+      <SeoContentSection {...SEO_CONTENT.home} />
 
       <Footer />
     </div>

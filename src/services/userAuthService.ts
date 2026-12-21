@@ -1,4 +1,4 @@
-import { apiRequest, setAccessToken } from "./apiClient";
+import { apiRequest, getAccessToken, setAccessToken } from "./apiClient";
 import type {
   LoginCredentials,
   RegisterCredentials,
@@ -58,11 +58,15 @@ export function resendVerificationEmail(
 }
 
 export async function getUser(): Promise<UserProfileResponse> {
+  const requestToken = getAccessToken();
   try {
     return await apiRequest<UserProfileResponse>("/auth/me");
   } catch (err: any) {
     if (err?.status === 401) {
-      setAccessToken(null);
+      // Don't wipe a newer token that was saved while this request was in flight
+      if (requestToken === getAccessToken()) {
+        setAccessToken(null);
+      }
       return {
         user: null,
         cart: { productDetail: [] },

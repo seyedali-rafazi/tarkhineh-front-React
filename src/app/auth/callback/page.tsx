@@ -35,6 +35,7 @@ export default function GoogleAuthCallbackPage() {
         return;
       }
 
+      await queryClient.cancelQueries({ queryKey: ["user"] });
       setAccessToken(token);
       window.history.replaceState(null, "", window.location.pathname);
 
@@ -47,6 +48,7 @@ export default function GoogleAuthCallbackPage() {
           return;
         }
 
+        await queryClient.cancelQueries({ queryKey: ["user"] });
         queryClient.setQueryData(["user"], profile);
         toast.success("ورود با گوگل با موفقیت انجام شد");
         const role = profile.user.role ?? 0;

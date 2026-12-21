@@ -14,6 +14,8 @@ import type {
   CrawlerResponse,
 } from "../../lib/crawler/types";
 import Footer from "../../ui/Footer";
+import SeoContentSection from "../seo/SeoContentSection";
+import { SEO_CONTENT } from "../seo/seoContent";
 import useStickyMaxHeight from "../../hooks/useStickyMaxHeight";
 
 type SortOption = "default" | "popular" | "rating" | "cheapest" | "expensive";
@@ -1450,6 +1452,8 @@ export default function RestaurantsPage() {
           </div>
         </section>
       </main>
+
+      <SeoContentSection {...SEO_CONTENT.restaurants} />
 
       <Footer />
     </div>
