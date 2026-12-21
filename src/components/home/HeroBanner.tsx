@@ -115,17 +115,31 @@ export default function HeroBanner() {
                     : "opacity-0 translate-y-3 pointer-events-none"
                 }`}
               >
-                <h1
-                  className={`text-2xl sm:text-4xl lg:text-[42px] font-extrabold text-white leading-[1.45] tracking-tight transition-all duration-700 ease-out ${
-                    isActive
-                      ? "opacity-100 translate-y-0 delay-75"
-                      : "opacity-0 translate-y-3"
-                  }`}
-                >
-                  <span>{slide.titlePrefix}</span>
-                  <span className="text-[#69BE7A]">{slide.titleHighlight}</span>
-                  <span>{slide.titleSuffix}</span>
-                </h1>
+                {idx === 0 ? (
+                  <h1
+                    className={`text-2xl sm:text-4xl lg:text-[42px] font-extrabold text-white leading-[1.45] tracking-tight transition-all duration-700 ease-out ${
+                      isActive
+                        ? "opacity-100 translate-y-0 delay-75"
+                        : "opacity-0 translate-y-3"
+                    }`}
+                  >
+                    <span>{slide.titlePrefix}</span>
+                    <span className="text-[#69BE7A]">{slide.titleHighlight}</span>
+                    <span>{slide.titleSuffix}</span>
+                  </h1>
+                ) : (
+                  <h2
+                    className={`text-2xl sm:text-4xl lg:text-[42px] font-extrabold text-white leading-[1.45] tracking-tight transition-all duration-700 ease-out ${
+                      isActive
+                        ? "opacity-100 translate-y-0 delay-75"
+                        : "opacity-0 translate-y-3"
+                    }`}
+                  >
+                    <span>{slide.titlePrefix}</span>
+                    <span className="text-[#69BE7A]">{slide.titleHighlight}</span>
+                    <span>{slide.titleSuffix}</span>
+                  </h2>
+                )}
 
                 <p
                   className={`mt-3 sm:mt-4 text-white/85 text-xs sm:text-base font-normal leading-relaxed max-w-md transition-all duration-700 ease-out ${

@@ -2,6 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getRestaurantBySlug } from "../../../lib/crawler";
+import { absoluteUrl, SITE_NAME } from "../../../lib/seo";
 import RestaurantDetailPage from "../../../components/restaurants/RestaurantDetailPage";
 import Footer from "../../../ui/Footer";
 
@@ -15,15 +16,28 @@ export async function generateMetadata(context: {
 
   if (!restaurant) {
     return {
-      title: "رستوران پیدا نشد | ایران خانه",
+      title: "رستوران پیدا نشد",
+      robots: { index: false, follow: false },
     };
   }
 
+  const canonicalPath = `/restaurants/${encodeURIComponent(restaurant.slug || id)}`;
+  const description =
+    restaurant.description ||
+    `مشاهده منو، قیمت و جزئیات آیتم‌های ${restaurant.name} در ${SITE_NAME}`;
+
   return {
-    title: `${restaurant.name} | منو و آیتم‌ها | ایران خانه`,
-    description:
-      restaurant.description ||
-      `مشاهده منو، قیمت و جزئیات آیتم‌های ${restaurant.name}`,
+    title: `${restaurant.name} | منو و قیمت غذا`,
+    description,
+    alternates: {
+      canonical: canonicalPath,
+    },
+    openGraph: {
+      title: `${restaurant.name} | منو و قیمت غذا | ${SITE_NAME}`,
+      description,
+      url: canonicalPath,
+      ...(restaurant.image ? { images: [{ url: restaurant.image }] } : {}),
+    },
   };
 }
 
@@ -55,5 +69,36 @@ export default async function Page(context: {
     );
   }
 
-  return <RestaurantDetailPage restaurant={restaurant} />;
+  const restaurantJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Restaurant",
+    name: restaurant.name,
+    url: absoluteUrl(`/restaurants/${encodeURIComponent(restaurant.slug || id)}`),
+    ...(restaurant.description ? { description: restaurant.description } : {}),
+    ...(restaurant.image ? { image: restaurant.image } : {}),
+    ...(restaurant.address ? { address: restaurant.address } : {}),
+    ...(restaurant.rating
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: restaurant.rating,
+            ...(restaurant.reviewsCount
+              ? { reviewCount: restaurant.reviewsCount }
+              : {}),
+          },
+        }
+      : {}),
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(restaurantJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+      <RestaurantDetailPage restaurant={restaurant} />
+    </>
+  );
 }
