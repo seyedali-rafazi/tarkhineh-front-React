@@ -13,29 +13,34 @@ import {
   FiEyeOff,
   FiLock,
   FiMail,
+  FiPhone,
   FiUser,
 } from "react-icons/fi";
 import useAuth from "../../feachers/authentication/useAuth";
 
 type AuthMode = "login" | "signup" | "forgot";
+type LoginMethod = "email" | "phone";
 
 interface LoginFormValues {
+  email: string;
   phoneNumber: string;
   password: string;
 }
 
 interface SignupFormValues {
   name: string;
+  email: string;
   phoneNumber: string;
   password: string;
   confirmPassword: string;
 }
 
 interface ForgotFormValues {
-  identifier: string;
+  email: string;
 }
 
-const REMEMBER_KEY = "iran_khaneh_remember_identifier";
+const REMEMBER_EMAIL_KEY = "iran_khaneh_remember_email";
+const REMEMBER_PHONE_KEY = "iran_khaneh_remember_phone";
 
 function GoogleIcon() {
   return (
@@ -72,6 +77,7 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
     queryMode === "signup" || initialMode === "signup" ? "signup" : "login";
 
   const [mode, setMode] = useState<AuthMode>(resolvedInitial);
+  const [loginMethod, setLoginMethod] = useState<LoginMethod>("email");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
@@ -80,12 +86,13 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
   const { isCreating, createUser, isRegistering, registerUser } = useAuth();
 
   const loginForm = useForm<LoginFormValues>({
-    defaultValues: { phoneNumber: "", password: "" },
+    defaultValues: { email: "", phoneNumber: "", password: "" },
   });
 
   const signupForm = useForm<SignupFormValues>({
     defaultValues: {
       name: "",
+      email: "",
       phoneNumber: "",
       password: "",
       confirmPassword: "",
@@ -93,14 +100,20 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
   });
 
   const forgotForm = useForm<ForgotFormValues>({
-    defaultValues: { identifier: "" },
+    defaultValues: { email: "" },
   });
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(REMEMBER_KEY);
-      if (saved) {
-        loginForm.setValue("phoneNumber", saved);
+      const savedEmail = localStorage.getItem(REMEMBER_EMAIL_KEY);
+      const savedPhone = localStorage.getItem(REMEMBER_PHONE_KEY);
+      if (savedEmail) {
+        loginForm.setValue("email", savedEmail);
+        setLoginMethod("email");
+        setRememberMe(true);
+      } else if (savedPhone) {
+        loginForm.setValue("phoneNumber", savedPhone);
+        setLoginMethod("phone");
         setRememberMe(true);
       }
     } catch {
@@ -124,22 +137,35 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
   };
 
   const handleLoginSubmit = (data: LoginFormValues) => {
-    const identifier = data.phoneNumber.trim();
+    const email = loginMethod === "email" ? data.email.trim().toLowerCase() : "";
+    const phone =
+      loginMethod === "phone" ? data.phoneNumber.trim().replace(/\s+/g, "") : "";
+
     try {
-      if (rememberMe && identifier) {
-        localStorage.setItem(REMEMBER_KEY, identifier);
+      if (rememberMe) {
+        if (loginMethod === "email" && email) {
+          localStorage.setItem(REMEMBER_EMAIL_KEY, email);
+          localStorage.removeItem(REMEMBER_PHONE_KEY);
+        } else if (loginMethod === "phone" && phone) {
+          localStorage.setItem(REMEMBER_PHONE_KEY, phone);
+          localStorage.removeItem(REMEMBER_EMAIL_KEY);
+        }
       } else {
-        localStorage.removeItem(REMEMBER_KEY);
+        localStorage.removeItem(REMEMBER_EMAIL_KEY);
+        localStorage.removeItem(REMEMBER_PHONE_KEY);
       }
     } catch {
       // ignore storage errors
     }
 
     createUser(
-      { phoneNumber: identifier, password: data.password },
+      loginMethod === "email"
+        ? { email, password: data.password }
+        : { phoneNumber: phone, password: data.password },
       {
-        onSuccess: () => {
-          router.push("/dashboard");
+        onSuccess: (res) => {
+          const role = res?.user?.role ?? 0;
+          router.push(role >= 1 ? "/admin" : "/dashboard");
         },
       }
     );
@@ -149,7 +175,8 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
     registerUser(
       {
         name: data.name.trim(),
-        phoneNumber: data.phoneNumber.trim(),
+        email: data.email.trim().toLowerCase(),
+        phoneNumber: data.phoneNumber.trim().replace(/\s+/g, "") || undefined,
         password: data.password,
       },
       {
@@ -161,10 +188,10 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
   };
 
   const handleForgotSubmit = (data: ForgotFormValues) => {
-    const id = data.identifier.trim();
-    if (!id) return;
+    const email = data.email.trim().toLowerCase();
+    if (!email) return;
     setForgotSent(true);
-    toast.success("در صورت وجود حساب، لینک بازیابی ارسال شد");
+    toast.success("در صورت وجود حساب، لینک بازیابی به ایمیل شما ارسال شد");
   };
 
   const handleGoogleClick = () => {
@@ -289,10 +316,10 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
               </h1>
               <p className="text-[13px] sm:text-[13.5px] text-[#60665B]">
                 {mode === "forgot"
-                  ? "شماره موبایل یا ایمیل حساب خود را وارد کنید"
+                  ? "ایمیل ثبت‌شده در حساب کاربری خود را وارد کنید"
                   : mode === "signup"
-                  ? "برای شروع، اطلاعات حساب کاربری خود را وارد کنید"
-                  : "برای ادامه، وارد حساب کاربری خود شوید"}
+                  ? "ایمیل برای تایید حساب الزامی است؛ شماره همراه را جداگانه وارد کنید"
+                  : "برای ادامه، با ایمیل یا شماره همراه خود وارد شوید"}
               </p>
             </div>
 
@@ -346,44 +373,108 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
                 className="space-y-3.5"
                 noValidate
               >
-                {/* Phone / Email input */}
-                <div>
-                  <div className="relative">
-                    <FiUser
-                      className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#282D27]"
-                      aria-hidden="true"
-                    />
-                    <input
-                      type="text"
-                      autoComplete="username"
-                      placeholder="شماره موبایل یا ایمیل"
-                      {...loginForm.register("phoneNumber", {
-                        required: "وارد کردن شماره موبایل یا ایمیل الزامی است",
-                        validate: (val) => {
-                          const v = val.trim();
-                          const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-                          const isPhone = /^(\+98|0)?9\d{9}$/.test(
-                            v.replace(/\s+/g, "")
-                          );
-                          if (!isEmail && !isPhone && v.length < 4) {
-                            return "شماره موبایل یا ایمیل معتبر وارد کنید";
-                          }
-                          return true;
-                        },
-                      })}
-                      className={`${inputBaseClass} pr-11 pl-4 text-right ${
-                        loginForm.formState.errors.phoneNumber
-                          ? "border-[#C30000]/60 focus:border-[#C30000] focus:ring-[#C30000]/10"
-                          : ""
-                      }`}
-                    />
-                  </div>
-                  {loginForm.formState.errors.phoneNumber && (
-                    <p className="text-[11.5px] text-[#C30000] mt-1.5 pr-4">
-                      {loginForm.formState.errors.phoneNumber.message}
-                    </p>
-                  )}
+                {/* Method selector: Email (primary) vs Phone (separate) */}
+                <div className="flex items-center justify-center gap-2 pb-1">
+                  <button
+                    type="button"
+                    onClick={() => setLoginMethod("email")}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-all ${
+                      loginMethod === "email"
+                        ? "bg-[#E2ECE2] text-[#16381C] ring-1 ring-[#16381C]/20"
+                        : "bg-transparent text-[#60665B] hover:bg-[#EAE8DF]"
+                    }`}
+                  >
+                    <FiMail className="w-3.5 h-3.5" />
+                    <span>ورود با ایمیل</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLoginMethod("phone")}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-all ${
+                      loginMethod === "phone"
+                        ? "bg-[#E2ECE2] text-[#16381C] ring-1 ring-[#16381C]/20"
+                        : "bg-transparent text-[#60665B] hover:bg-[#EAE8DF]"
+                    }`}
+                  >
+                    <FiPhone className="w-3.5 h-3.5" />
+                    <span>ورود با شماره همراه</span>
+                  </button>
                 </div>
+
+                {/* Email OR Phone input (strictly separated) */}
+                {loginMethod === "email" ? (
+                  <div>
+                    <div className="relative">
+                      <FiMail
+                        className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#282D27]"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="email"
+                        autoComplete="email"
+                        dir="ltr"
+                        placeholder="ایمیل (مثال: name@example.com)"
+                        {...loginForm.register("email", {
+                          validate: (val) => {
+                            if (loginMethod !== "email") return true;
+                            const v = val.trim();
+                            if (!v) return "وارد کردن ایمیل الزامی است";
+                            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
+                              return "لطفاً یک ایمیل معتبر وارد کنید";
+                            }
+                            return true;
+                          },
+                        })}
+                        className={`${inputBaseClass} pr-11 pl-4 text-right placeholder:text-right ${
+                          loginForm.formState.errors.email
+                            ? "border-[#C30000]/60 focus:border-[#C30000] focus:ring-[#C30000]/10"
+                            : ""
+                        }`}
+                      />
+                    </div>
+                    {loginForm.formState.errors.email && (
+                      <p className="text-[11.5px] text-[#C30000] mt-1.5 pr-4">
+                        {loginForm.formState.errors.email.message}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div>
+                    <div className="relative">
+                      <FiPhone
+                        className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#282D27]"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="tel"
+                        autoComplete="tel"
+                        dir="ltr"
+                        placeholder="شماره همراه (مثال: 09123456789)"
+                        {...loginForm.register("phoneNumber", {
+                          validate: (val) => {
+                            if (loginMethod !== "phone") return true;
+                            const v = val.trim().replace(/\s+/g, "");
+                            if (!v) return "وارد کردن شماره همراه الزامی است";
+                            if (!/^(\+98|0)?9\d{9}$/.test(v)) {
+                              return "لطفاً یک شماره همراه معتبر وارد کنید";
+                            }
+                            return true;
+                          },
+                        })}
+                        className={`${inputBaseClass} pr-11 pl-4 text-right placeholder:text-right ${
+                          loginForm.formState.errors.phoneNumber
+                            ? "border-[#C30000]/60 focus:border-[#C30000] focus:ring-[#C30000]/10"
+                            : ""
+                        }`}
+                      />
+                    </div>
+                    {loginForm.formState.errors.phoneNumber && (
+                      <p className="text-[11.5px] text-[#C30000] mt-1.5 pr-4">
+                        {loginForm.formState.errors.phoneNumber.message}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {/* Password input */}
                 <div>
@@ -512,7 +603,7 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
                   )}
                 </div>
 
-                {/* Phone or Email */}
+                {/* Email (Required for verification) */}
                 <div>
                   <div className="relative">
                     <FiMail
@@ -520,24 +611,53 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
                       aria-hidden="true"
                     />
                     <input
-                      type="text"
-                      autoComplete="username"
-                      placeholder="شماره موبایل یا ایمیل"
+                      type="email"
+                      autoComplete="email"
+                      dir="ltr"
+                      placeholder="ایمیل (الزامی - برای تایید حساب)"
+                      {...signupForm.register("email", {
+                        required: "وارد کردن ایمیل برای ثبت‌نام و تایید حساب الزامی است",
+                        validate: (val) =>
+                          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim()) ||
+                          "لطفاً یک ایمیل معتبر وارد کنید",
+                      })}
+                      className={`${inputBaseClass} pr-11 pl-4 text-right placeholder:text-right ${
+                        signupForm.formState.errors.email
+                          ? "border-[#C30000]/60 focus:border-[#C30000] focus:ring-[#C30000]/10"
+                          : ""
+                      }`}
+                    />
+                  </div>
+                  {signupForm.formState.errors.email && (
+                    <p className="text-[11.5px] text-[#C30000] mt-1 pr-4">
+                      {signupForm.formState.errors.email.message}
+                    </p>
+                  )}
+                </div>
+
+                {/* Phone Number (Separate field, optional) */}
+                <div>
+                  <div className="relative">
+                    <FiPhone
+                      className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#282D27]"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="tel"
+                      autoComplete="tel"
+                      dir="ltr"
+                      placeholder="شماره همراه (اختیاری - مثال: 09123456789)"
                       {...signupForm.register("phoneNumber", {
-                        required: "وارد کردن شماره موبایل یا ایمیل الزامی است",
                         validate: (val) => {
-                          const v = val.trim();
-                          const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-                          const isPhone = /^(\+98|0)?9\d{9}$/.test(
-                            v.replace(/\s+/g, "")
+                          const v = val.trim().replace(/\s+/g, "");
+                          if (!v) return true;
+                          return (
+                            /^(\+98|0)?9\d{9}$/.test(v) ||
+                            "شماره همراه معتبر نیست (مثال: 09123456789)"
                           );
-                          if (!isEmail && !isPhone) {
-                            return "لطفاً شماره موبایل (مثل 09123456789) یا ایمیل معتبر وارد کنید";
-                          }
-                          return true;
                         },
                       })}
-                      className={`${inputBaseClass} pr-11 pl-4 text-right ${
+                      className={`${inputBaseClass} pr-11 pl-4 text-right placeholder:text-right ${
                         signupForm.formState.errors.phoneNumber
                           ? "border-[#C30000]/60 focus:border-[#C30000] focus:ring-[#C30000]/10"
                           : ""
@@ -678,22 +798,26 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
                   >
                     <div>
                       <div className="relative">
-                        <FiUser
+                        <FiMail
                           className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#282D27]"
                           aria-hidden="true"
                         />
                         <input
-                          type="text"
-                          placeholder="شماره موبایل یا ایمیل"
-                          {...forgotForm.register("identifier", {
-                            required: "وارد کردن شماره موبایل یا ایمیل الزامی است",
+                          type="email"
+                          dir="ltr"
+                          placeholder="ایمیل حساب کاربری"
+                          {...forgotForm.register("email", {
+                            required: "وارد کردن ایمیل الزامی است",
+                            validate: (val) =>
+                              /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim()) ||
+                              "لطفاً یک ایمیل معتبر وارد کنید",
                           })}
-                          className={`${inputBaseClass} pr-11 pl-4 text-right`}
+                          className={`${inputBaseClass} pr-11 pl-4 text-right placeholder:text-right`}
                         />
                       </div>
-                      {forgotForm.formState.errors.identifier && (
+                      {forgotForm.formState.errors.email && (
                         <p className="text-[11.5px] text-[#C30000] mt-1.5 pr-4">
-                          {forgotForm.formState.errors.identifier.message}
+                          {forgotForm.formState.errors.email.message}
                         </p>
                       )}
                     </div>

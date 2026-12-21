@@ -3,9 +3,10 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HiUser, HiHeart, HiLocationMarker } from "react-icons/hi";
+import { HiUser, HiHeart, HiLocationMarker, HiShieldCheck } from "react-icons/hi";
 import { TbLogout } from "react-icons/tb";
 import Exist from "../../ui/Exist";
+import useUser from "../authentication/useUser";
 
 const NAV_ITEMS = [
   {
@@ -31,10 +32,23 @@ const NAV_ITEMS = [
 function SidebarLayout() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const { user } = useUser();
+  const isAdmin = (user?.role ?? 0) >= 1;
 
   return (
     <div className="relative overflow-hidden rounded-[28px] border border-white/80 bg-[#FCFCF9]/95 shadow-[0_12px_40px_-16px_rgba(24,52,35,0.12)] backdrop-blur-sm">
       <div className="flex flex-col gap-1.5 p-4 sm:p-5">
+        {isAdmin && (
+          <Link
+            href="/admin"
+            className="group mb-1 flex items-center gap-3 rounded-2xl bg-[#E8F4FC] px-4 py-3 text-[14px] font-bold text-[#0E6BA8] transition-all duration-200 hover:bg-[#D8ECFA] shadow-[inset_0_0_0_1px_rgba(14,107,168,0.12)]"
+          >
+            <HiShieldCheck className="h-[19px] w-[19px] shrink-0 text-[#0E6BA8]" />
+            <span>
+              {user?.role === 2 ? "پنل سوپر ادمین" : "پنل مدیریت"}
+            </span>
+          </Link>
+        )}
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = item.matchPaths.includes(pathname);

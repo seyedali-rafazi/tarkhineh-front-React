@@ -39,6 +39,14 @@ export interface UserCartSummary {
   products: CartProductRef[];
 }
 
+export const USER_ROLE = {
+  USER: 0,
+  ADMIN: 1,
+  SUPER_ADMIN: 2,
+} as const;
+
+export type UserRoleValue = (typeof USER_ROLE)[keyof typeof USER_ROLE];
+
 export interface User {
   id?: string;
   phoneNumber: string;
@@ -47,7 +55,7 @@ export interface User {
   email: string;
   address: string;
   avatarUrl?: string;
-  role?: string;
+  role?: number;
   createdAt?: string;
   favoriteProduct: Product[];
   cart: UserCartSummary;
@@ -87,13 +95,15 @@ export interface ApiMessage {
 }
 
 export interface LoginCredentials {
-  phoneNumber: string;
+  email?: string;
+  phoneNumber?: string;
   password: string;
 }
 
 export interface RegisterCredentials {
   name: string;
-  phoneNumber: string;
+  email: string;
+  phoneNumber?: string;
   password: string;
 }
 

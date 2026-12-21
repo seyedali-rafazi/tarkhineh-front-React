@@ -36,3 +36,20 @@ export function createTicket(
 export function getMyTickets(): Promise<{ tickets: Ticket[] }> {
   return apiRequest<{ tickets: Ticket[] }>("/tickets/my");
 }
+
+export function getAllTickets(): Promise<{ tickets: Ticket[] }> {
+  return apiRequest<{ tickets: Ticket[] }>("/tickets");
+}
+
+export function replyTicket(
+  ticketId: string,
+  data: { reply: string; status?: TicketStatus }
+): Promise<{ message: string; ticket: Ticket }> {
+  return apiRequest<{ message: string; ticket: Ticket }>(
+    `/tickets/${ticketId}/reply`,
+    {
+      method: "PATCH",
+      body: data,
+    }
+  );
+}
