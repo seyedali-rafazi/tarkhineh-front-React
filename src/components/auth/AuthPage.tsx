@@ -18,8 +18,9 @@ import {
 } from "react-icons/fi";
 import useAuth from "../../feachers/authentication/useAuth";
 import { API_BASE_URL } from "../../services/apiClient";
+import { resendVerificationEmail } from "../../services/userAuthService";
 
-type AuthMode = "login" | "signup" | "forgot";
+type AuthMode = "login" | "signup" | "forgot" | "verify-sent";
 type LoginMethod = "email" | "phone";
 
 interface LoginFormValues {
@@ -94,6 +95,9 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
   const [rememberMe, setRememberMe] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [pendingVerifyEmail, setPendingVerifyEmail] = useState("");
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [isResendingVerify, setIsResendingVerify] = useState(false);
 
   const { isCreating, createUser, isRegistering, registerUser } = useAuth();
 
@@ -156,11 +160,34 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
     window.history.replaceState(null, "", nextUrl);
   }, [searchParams]);
 
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setInterval(() => {
+      setResendCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendCooldown]);
+
   const switchMode = (next: AuthMode) => {
     setMode(next);
     setShowPassword(false);
     setShowConfirmPassword(false);
     setForgotSent(false);
+  };
+
+  const handleResendVerification = async () => {
+    const email = pendingVerifyEmail.trim().toLowerCase();
+    if (!email || isResendingVerify || resendCooldown > 0) return;
+    setIsResendingVerify(true);
+    try {
+      const res = await resendVerificationEmail(email);
+      toast.success(res.message || "لینک تایید جدید به ایمیل شما ارسال شد");
+      setResendCooldown(60);
+    } catch (err: any) {
+      toast.error(err?.message || "خطا در ارسال مجدد ایمیل تایید");
+    } finally {
+      setIsResendingVerify(false);
+    }
   };
 
   const handleLoginSubmit = (data: LoginFormValues) => {
@@ -194,21 +221,40 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
           const role = res?.user?.role ?? 0;
           router.push(role >= 1 ? "/admin" : "/dashboard");
         },
+        onError: (err: any) => {
+          if (err?.code === "EMAIL_NOT_VERIFIED" && (err?.email || email)) {
+            setPendingVerifyEmail(err.email || email);
+            setMode("verify-sent");
+          }
+        },
       }
     );
   };
 
   const handleSignupSubmit = (data: SignupFormValues) => {
+    const submittedEmail = data.email.trim().toLowerCase();
     registerUser(
       {
         name: data.name.trim(),
-        email: data.email.trim().toLowerCase(),
+        email: submittedEmail,
         phoneNumber: data.phoneNumber.trim().replace(/\s+/g, "") || undefined,
         password: data.password,
       },
       {
-        onSuccess: () => {
+        onSuccess: (res) => {
+          if (res?.requiresEmailVerification) {
+            setPendingVerifyEmail(res.email || submittedEmail);
+            setResendCooldown(60);
+            setMode("verify-sent");
+            return;
+          }
           router.push("/dashboard");
+        },
+        onError: (err: any) => {
+          if (err?.code === "EMAIL_NOT_VERIFIED") {
+            setPendingVerifyEmail(err.email || submittedEmail);
+            setMode("verify-sent");
+          }
         },
       }
     );
@@ -330,14 +376,18 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
             {/* Heading & Subheading */}
             <div className="text-center mb-7">
               <h1 className="text-[28px] sm:text-[32px] font-extrabold text-[#181C17] tracking-[-0.01em] mb-2">
-                {mode === "forgot"
+                {mode === "verify-sent"
+                  ? "ایمیل تایید ارسال شد"
+                  : mode === "forgot"
                   ? "بازیابی رمز عبور"
                   : mode === "signup"
                   ? "ساخت حساب کاربری"
                   : "خوش آمدید!"}
               </h1>
               <p className="text-[13px] sm:text-[13.5px] text-[#60665B]">
-                {mode === "forgot"
+                {mode === "verify-sent"
+                  ? "لطفاً صندوق ایمیل خود را بررسی کرده و روی لینک فعال‌سازی کلیک کنید"
+                  : mode === "forgot"
                   ? "ایمیل ثبت‌شده در حساب کاربری خود را وارد کنید"
                   : mode === "signup"
                   ? "ایمیل برای تایید حساب الزامی است؛ شماره همراه را جداگانه وارد کنید"
@@ -346,7 +396,7 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
             </div>
 
             {/* Segmented Pill Toggle: ورود / ثبت نام */}
-            {mode !== "forgot" && (
+            {mode !== "forgot" && mode !== "verify-sent" && (
               <div
                 role="tablist"
                 aria-label="انتخاب نوع احراز هویت"
@@ -867,8 +917,57 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
               </div>
             )}
 
+            {/* ==================== EMAIL VERIFICATION SENT ==================== */}
+            {mode === "verify-sent" && (
+              <div className="space-y-4">
+                <div className="rounded-3xl bg-[#EBF2EC] border border-[#C8DACB] p-6 text-center space-y-3">
+                  <div className="w-12 h-12 rounded-full bg-[#16381C] text-white flex items-center justify-center mx-auto shadow-[0_10px_22px_-10px_rgba(22,56,28,0.55)]">
+                    <FiMail className="w-6 h-6" />
+                  </div>
+                  <p className="text-[14px] font-bold text-[#16381C]">
+                    لینک تایید به ایمیل زیر ارسال شد
+                  </p>
+                  <p
+                    dir="ltr"
+                    className="inline-block rounded-full bg-white border border-[#D4E2D6] px-4 py-1.5 text-[13px] font-bold text-[#181C17]"
+                  >
+                    {pendingVerifyEmail}
+                  </p>
+                  <p className="text-[12.5px] text-[#4C5C4F] leading-relaxed">
+                    اگر ایمیل را در صندوق ورودی ندیدید، پوشه{" "}
+                    <strong>Spam / Junk</strong> را هم بررسی کنید. لینک تایید تا
+                    ۲۴ ساعت معتبر است.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleResendVerification}
+                  disabled={isResendingVerify || resendCooldown > 0}
+                  className="w-full h-[48px] rounded-full bg-[#16381C] hover:bg-[#102B15] text-white text-[13.5px] font-bold transition-all disabled:opacity-60"
+                >
+                  {isResendingVerify
+                    ? "در حال ارسال..."
+                    : resendCooldown > 0
+                    ? `ارسال مجدد (${resendCooldown} ثانیه)`
+                    : "ارسال مجدد ایمیل تایید"}
+                </button>
+
+                <div className="text-center pt-1">
+                  <button
+                    type="button"
+                    onClick={() => switchMode("login")}
+                    className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#1D5B2B] hover:text-[#16381C] transition-colors"
+                  >
+                    <FiArrowRight className="w-4 h-4" />
+                    <span>بازگشت به صفحه ورود</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Divider + Google Button + Footer Switch */}
-            {mode !== "forgot" && (
+            {mode !== "forgot" && mode !== "verify-sent" && (
               <>
                 <div className="flex items-center gap-3 my-5">
                   <span className="flex-1 h-px bg-[#DFDDD4]" />

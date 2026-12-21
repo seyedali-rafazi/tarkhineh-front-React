@@ -56,6 +56,7 @@ export interface User {
   address: string;
   avatarUrl?: string;
   role?: number;
+  isEmailVerified?: boolean;
   createdAt?: string;
   favoriteProduct: Product[];
   cart: UserCartSummary;

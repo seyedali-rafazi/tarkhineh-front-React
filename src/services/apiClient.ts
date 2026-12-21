@@ -64,7 +64,12 @@ export async function apiRequest<T>(
     const message = Array.isArray(rawMessage)
       ? rawMessage[0]
       : rawMessage || "خطایی در ارتباط با سرور رخ داد";
-    throw { message, status: response.status };
+    throw {
+      message,
+      status: response.status,
+      code: data?.code,
+      email: data?.email,
+    };
   }
 
   return data as T;

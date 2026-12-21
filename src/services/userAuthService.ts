@@ -9,7 +9,9 @@ import type {
 type AuthApiResponse = {
   message: string;
   accessToken?: string;
-} & UserProfileResponse;
+  requiresEmailVerification?: boolean;
+  email?: string;
+} & Partial<UserProfileResponse>;
 
 export async function getOtp(data: LoginCredentials): Promise<AuthApiResponse> {
   const res = await apiRequest<AuthApiResponse>("/auth/login", {
@@ -33,6 +35,26 @@ export async function signupUser(
     setAccessToken(res.accessToken);
   }
   return res;
+}
+
+export async function verifyEmail(token: string): Promise<AuthApiResponse> {
+  const res = await apiRequest<AuthApiResponse>("/auth/verify-email", {
+    method: "POST",
+    body: { token },
+  });
+  if (res.accessToken) {
+    setAccessToken(res.accessToken);
+  }
+  return res;
+}
+
+export function resendVerificationEmail(
+  email: string
+): Promise<{ message: string }> {
+  return apiRequest<{ message: string }>("/auth/resend-verification", {
+    method: "POST",
+    body: { email },
+  });
 }
 
 export async function getUser(): Promise<UserProfileResponse> {
