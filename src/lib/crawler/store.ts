@@ -95,12 +95,40 @@ export function getCachedCrawl(): {
 
 export function setCachedCrawl(
   restaurants: CrawledRestaurant[],
-  sources: SourceCrawlStatus[]
+  sources: SourceCrawlStatus[],
+  crawledAt?: string
 ): void {
   const state = getState();
   state.restaurants = restaurants;
   state.sources = sources;
-  state.lastCrawledAt = Date.now();
+  const parsedTime = crawledAt ? Date.parse(crawledAt) : NaN;
+  state.lastCrawledAt = Number.isFinite(parsedTime) ? parsedTime : Date.now();
+}
+
+export function hydrateCrawlerCacheFromBackend(snap: {
+  restaurants: CrawledRestaurant[];
+  sources: SourceCrawlStatus[];
+  crawledAt?: string;
+  snappfoodPage?: number;
+  snappfoodTotal?: number;
+  snappfoodHasMore?: boolean;
+  tapsifoodPage?: number;
+  tapsifoodTotal?: number;
+  tapsifoodHasMore?: boolean;
+}): void {
+  const state = getState();
+  state.restaurants = snap.restaurants;
+  state.sources = snap.sources;
+  const parsedTime = snap.crawledAt ? Date.parse(snap.crawledAt) : NaN;
+  state.lastCrawledAt = Number.isFinite(parsedTime) ? parsedTime : Date.now();
+  state.snappfoodRestaurants = [];
+  state.snappfoodPage = snap.snappfoodPage ?? 0;
+  state.snappfoodTotal = snap.snappfoodTotal ?? 0;
+  state.snappfoodHasMore = snap.snappfoodHasMore ?? false;
+  state.tapsifoodRestaurants = [];
+  state.tapsifoodPage = snap.tapsifoodPage ?? 0;
+  state.tapsifoodTotal = snap.tapsifoodTotal ?? 0;
+  state.tapsifoodHasMore = snap.tapsifoodHasMore ?? false;
 }
 
 export function appendSnappfoodPage(

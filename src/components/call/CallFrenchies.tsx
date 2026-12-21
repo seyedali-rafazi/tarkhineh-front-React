@@ -4,33 +4,24 @@ const branches = [
   {
     image: "/styles/ekbatan.jpg",
     branchetitle: "شعبه اکباتان",
-    brancheAdrress: "آدرس: شهرک اکباتان، فاز ۳، مجتمع تجاری کوروش، طبقه سوم",
-    brancheNumber: "شماره تماس:۰۲۱-۵۴۵۶۴۳-۵۳",
     brancheWorkTime: "ساعت کاری: همه روزه از ساعت ۱۲ تا ۲۳ بجز روزهای تعطیل",
     id: 1,
   },
   {
     image: "/styles/chalos.jpg",
     branchetitle: "شعبه چالوس",
-    brancheAdrress:
-      "چالوس، خیابان ۱۷ شهریور، بعد کوچه کوروش، جنب داروخانه دکتر میلانی",
-    brancheNumber: "شماره تماس:۰۲۱-۵۲۵۲-۵۳",
     brancheWorkTime: "ساعت کاری: همه روزه از ساعت ۱۲ تا ۲۳ بجز روزهای تعطیل",
     id: 2,
   },
   {
     image: "/styles/aghdasieh.jpg",
     branchetitle: "شعبه اقدسیه",
-    brancheAdrress: "خیابان اقدسیه ، نرسیده به میدان خیام، پلاک ۸",
-    brancheNumber: "شماره تماس:۰۲۱-۵۴۵۲۵۲-۵۳",
     brancheWorkTime: "ساعت کاری: همه روزه از ساعت ۱۲ تا ۲۳ بجز روزهای تعطیل",
     id: 3,
   },
   {
     image: "/styles/vanak.jpg",
     branchetitle: "شعبه ونک",
-    brancheAdrress: "میدان ونک، خیابان فردوسی، نبش کوچه نیلوفر، پلاک ۲۶",
-    brancheNumber: "شماره تماس:۰۲۱-۵۵۴۶۲-۵۳",
     brancheWorkTime: "ساعت کاری: همه روزه از ساعت ۱۲ تا ۲۳ بجز روزهای تعطیل",
     id: 4,
   },
@@ -58,8 +49,6 @@ function CallFrenchies() {
           <div className="flex flex-col gap-4 justify-center items-center p-4">
             <h2 className="text-lg mb-4">{branche.branchetitle}</h2>
             <div className="flex flex-col justify-center items-center text-secondery-500 text-xs md:text-sm text-center">
-              <span>{branche.brancheAdrress}</span>
-              <span>{branche.brancheNumber}</span>
               <span>{branche.brancheWorkTime}</span>
             </div>
             <div className="flex gap-3">

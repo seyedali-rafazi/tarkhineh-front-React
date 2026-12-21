@@ -505,36 +505,6 @@ export default function RestaurantsPage() {
                     ✕
                   </button>
                 )}
-
-                <button
-                  type="button"
-                  aria-label="باز کردن فیلترها"
-                  onClick={() => {
-                    if (window.innerWidth < 1024) {
-                      setMobileFiltersOpen(true);
-                    } else {
-                      sidebarRef.current?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "nearest",
-                      });
-                    }
-                  }}
-                  className="w-8 h-8 rounded-full hover:bg-[#F1F3EE] text-[#3B4A41] flex items-center justify-center transition-colors shrink-0"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    className="w-[18px] h-[18px]"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M4 7H20M7 12H17M10 17H14"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </button>
               </div>
             </div>
           </div>

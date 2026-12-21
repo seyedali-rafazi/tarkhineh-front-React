@@ -24,6 +24,7 @@ import useOutsideClick from "../../hooks/useOutsideClick";
 import useDropdownPlacement from "../../hooks/useDropdownPlacement";
 import useStickyMaxHeight from "../../hooks/useStickyMaxHeight";
 import LocationPickerModal from "./LocationPickerModal";
+import MiniMapPreview from "./MiniMapPreview";
 
 interface SearchApiResponse {
   items: SearchedFoodItem[];
@@ -954,10 +955,12 @@ export default function SearchResult() {
               title="انتخاب موقعیت روی نقشه"
               className="group relative hidden sm:block w-[68px] h-[44px] rounded-[14px] overflow-hidden shrink-0 border border-[#E2E6DC] hover:border-[#78B987] bg-[#EBF0EA] transition-all cursor-pointer"
             >
-              <img
-                src="/styles/Map.png"
-                alt="نقشه"
-                className="w-full h-full object-cover scale-125 opacity-90 group-hover:scale-150 transition-transform duration-300"
+              <MiniMapPreview
+                lat={activeLocation.lat}
+                lon={activeLocation.lon}
+                zoom={13}
+                alt={`نقشه ${activeLocation.label}`}
+                className="opacity-95 group-hover:scale-110 transition-transform duration-300"
               />
               <span className="absolute inset-0 flex items-center justify-center pointer-events-none">
                 <PinIcon className="w-4 h-4 text-[#1B6639] drop-shadow" />

@@ -16,6 +16,7 @@ import type { SearchedFoodItem } from "../../app/api/crawler/search/route";
 import useOutsideClick from "../../hooks/useOutsideClick";
 import useDropdownPlacement from "../../hooks/useDropdownPlacement";
 import LocationPickerModal from "./LocationPickerModal";
+import MiniMapPreview from "./MiniMapPreview";
 
 function toPersianDigits(num: number | string): string {
   return String(num).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
@@ -247,10 +248,12 @@ export default function HeroSearchBox() {
             title="انتخاب موقعیت روی نقشه"
             className="group relative hidden sm:block w-[124px] lg:w-[138px] h-[72px] rounded-[20px] overflow-hidden shrink-0 border border-[#E5E8E0] hover:border-[#78B987] shadow-inner bg-[#EBF0EA] transition-all cursor-pointer"
           >
-            <img
-              src="/styles/Map.png"
-              alt="نقشه موقعیت شما"
-              className="w-full h-full object-cover object-center scale-110 group-hover:scale-125 opacity-90 transition-transform duration-300"
+            <MiniMapPreview
+              lat={activeLocation.lat}
+              lon={activeLocation.lon}
+              zoom={13}
+              alt={`نقشه ${activeLocation.label}`}
+              className="opacity-95 group-hover:scale-110 transition-transform duration-300"
             />
             <div className="absolute inset-0 bg-gradient-to-tr from-[#EAF2EC]/30 via-transparent to-white/20 group-hover:bg-[#153B24]/15 transition-colors" />
             {/* Centered green map pin */}

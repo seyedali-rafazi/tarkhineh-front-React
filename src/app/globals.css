@@ -38,6 +38,7 @@ body {
   padding: 0;
   margin: 0;
   font-family: "Estedad", sans-serif;
+  font-feature-settings: "ss01";
   font-size: 14px;
   line-height: 1.5;
   min-height: 100vh;

@@ -1,4 +1,10 @@
 import {
+  readBackendCache,
+  RESTAURANTS_CACHE_KEY,
+  RESTAURANTS_CACHE_TTL_SECONDS,
+  writeBackendCache,
+} from "./backendCache";
+import {
   crawlAtawich,
   crawlBurgerland,
   crawlNayeb,
@@ -15,6 +21,7 @@ import {
   findRestaurantBySlug,
   getCachedCrawl,
   getSourceMeta,
+  hydrateCrawlerCacheFromBackend,
   isCacheFresh,
   resetSnappfoodCache,
   resetTapsifoodCache,
@@ -42,6 +49,170 @@ const ADAPTERS: SourceAdapter[] = [
   { id: "pitzakhooneh", run: crawlPitzakhooneh },
 ];
 
+type CrawlSnapshot = Omit<CrawlerResponse, "cached" | "totalCount">;
+
+const globalForInflight = globalThis as unknown as {
+  __tarkhinehInflightCrawl?: Promise<CrawlSnapshot> | null;
+};
+
+async function performFreshCrawl(
+  meta: ReturnType<typeof getSourceMeta>
+): Promise<CrawlSnapshot> {
+  resetSnappfoodCache();
+  resetTapsifoodCache();
+  const sfStarted = Date.now();
+  const tfStarted = Date.now();
+
+  const [settled, tfResult, sfResult] = await Promise.all([
+    Promise.all(
+      ADAPTERS.map(async (adapter) => {
+        const started = Date.now();
+        try {
+          const items = await adapter.run();
+          return {
+            items,
+            status: {
+              id: adapter.id,
+              label: meta[adapter.id].label,
+              url: meta[adapter.id].url,
+              status: "ok" as const,
+              count: items.length,
+              durationMs: Date.now() - started,
+              lastCrawledAt: new Date().toISOString(),
+            },
+          };
+        } catch (err) {
+          return {
+            items: [] as CrawledRestaurant[],
+            status: {
+              id: adapter.id,
+              label: meta[adapter.id].label,
+              url: meta[adapter.id].url,
+              status: "error" as const,
+              count: 0,
+              durationMs: Date.now() - started,
+              error: err instanceof Error ? err.message : "Unknown error",
+              lastCrawledAt: new Date().toISOString(),
+            },
+          };
+        }
+      })
+    ),
+    crawlTapsifoodPage({ page: 0, pageSize: 12 })
+      .then((res) => ({
+        ok: true as const,
+        res,
+        durationMs: Date.now() - tfStarted,
+      }))
+      .catch((err) => ({
+        ok: false as const,
+        error: err instanceof Error ? err.message : "Tapsifood error",
+        durationMs: Date.now() - tfStarted,
+      })),
+    crawlSnappfoodPage({ page: 0, pageSize: 12 })
+      .then((res) => ({
+        ok: true as const,
+        res,
+        durationMs: Date.now() - sfStarted,
+      }))
+      .catch((err) => ({
+        ok: false as const,
+        error: err instanceof Error ? err.message : "Snappfood error",
+        durationMs: Date.now() - sfStarted,
+      })),
+  ]);
+
+  const seenSlugs = new Set<string>();
+  const combined: CrawledRestaurant[] = [];
+
+  for (const entry of settled) {
+    for (const item of entry.items) {
+      if (!seenSlugs.has(item.slug)) {
+        seenSlugs.add(item.slug);
+        combined.push(item);
+      }
+    }
+  }
+
+  let tfStatus: SourceCrawlStatus;
+  if (tfResult.ok) {
+    appendTapsifoodPage(
+      tfResult.res.restaurants,
+      0,
+      tfResult.res.total,
+      tfResult.res.hasMore
+    );
+    tfStatus = {
+      id: "tapsifood",
+      label: meta.tapsifood.label,
+      url: meta.tapsifood.url,
+      status: "ok",
+      count: tfResult.res.total || tfResult.res.restaurants.length,
+      durationMs: tfResult.durationMs,
+      lastCrawledAt: new Date().toISOString(),
+    };
+  } else {
+    tfStatus = {
+      id: "tapsifood",
+      label: meta.tapsifood.label,
+      url: meta.tapsifood.url,
+      status: "error",
+      count: 0,
+      durationMs: tfResult.durationMs,
+      error: tfResult.error,
+      lastCrawledAt: new Date().toISOString(),
+    };
+  }
+
+  let sfStatus: SourceCrawlStatus;
+  if (sfResult.ok) {
+    appendSnappfoodPage(
+      sfResult.res.restaurants,
+      0,
+      sfResult.res.total,
+      sfResult.res.hasMore
+    );
+    sfStatus = {
+      id: "snappfood",
+      label: meta.snappfood.label,
+      url: meta.snappfood.url,
+      status: "ok",
+      count: sfResult.res.total || sfResult.res.restaurants.length,
+      durationMs: sfResult.durationMs,
+      lastCrawledAt: new Date().toISOString(),
+    };
+  } else {
+    sfStatus = {
+      id: "snappfood",
+      label: meta.snappfood.label,
+      url: meta.snappfood.url,
+      status: "error",
+      count: 0,
+      durationMs: sfResult.durationMs,
+      error: sfResult.error,
+      lastCrawledAt: new Date().toISOString(),
+    };
+  }
+
+  const sources: SourceCrawlStatus[] = [
+    tfStatus,
+    sfStatus,
+    ...settled.map((s) => s.status),
+  ];
+  setCachedCrawl(combined, sources);
+  const snap = getCachedCrawl();
+
+  if (snap.restaurants.length > 0) {
+    void writeBackendCache(
+      RESTAURANTS_CACHE_KEY,
+      snap,
+      RESTAURANTS_CACHE_TTL_SECONDS
+    );
+  }
+
+  return snap;
+}
+
 export async function runRestaurantCrawler(options?: {
   refresh?: boolean;
   source?: string;
@@ -49,197 +220,62 @@ export async function runRestaurantCrawler(options?: {
   const refresh = Boolean(options?.refresh);
   const meta = getSourceMeta();
 
-  let restaurants: CrawledRestaurant[];
-  let sources: SourceCrawlStatus[];
-  let crawledAt: string;
+  let snap: CrawlSnapshot;
   let cached = false;
-  let snappfoodPage = 0;
-  let snappfoodTotal = 0;
-  let snappfoodHasMore = false;
-  let tapsifoodPage = 0;
-  let tapsifoodTotal = 0;
-  let tapsifoodHasMore = false;
 
   if (!refresh && isCacheFresh()) {
-    const snap = getCachedCrawl();
-    restaurants = snap.restaurants;
-    sources = snap.sources;
-    crawledAt = snap.crawledAt;
-    snappfoodPage = snap.snappfoodPage;
-    snappfoodTotal = snap.snappfoodTotal;
-    snappfoodHasMore = snap.snappfoodHasMore;
-    tapsifoodPage = snap.tapsifoodPage;
-    tapsifoodTotal = snap.tapsifoodTotal;
-    tapsifoodHasMore = snap.tapsifoodHasMore;
+    snap = getCachedCrawl();
     cached = true;
   } else {
-    resetSnappfoodCache();
-    resetTapsifoodCache();
-    const sfStarted = Date.now();
-    const tfStarted = Date.now();
-
-    const [settled, tfResult, sfResult] = await Promise.all([
-      Promise.all(
-        ADAPTERS.map(async (adapter) => {
-          const started = Date.now();
-          try {
-            const items = await adapter.run();
-            return {
-              items,
-              status: {
-                id: adapter.id,
-                label: meta[adapter.id].label,
-                url: meta[adapter.id].url,
-                status: "ok" as const,
-                count: items.length,
-                durationMs: Date.now() - started,
-                lastCrawledAt: new Date().toISOString(),
-              },
-            };
-          } catch (err) {
-            return {
-              items: [] as CrawledRestaurant[],
-              status: {
-                id: adapter.id,
-                label: meta[adapter.id].label,
-                url: meta[adapter.id].url,
-                status: "error" as const,
-                count: 0,
-                durationMs: Date.now() - started,
-                error: err instanceof Error ? err.message : "Unknown error",
-                lastCrawledAt: new Date().toISOString(),
-              },
-            };
-          }
-        })
-      ),
-      crawlTapsifoodPage({ page: 0, pageSize: 12 })
-        .then((res) => ({
-          ok: true as const,
-          res,
-          durationMs: Date.now() - tfStarted,
-        }))
-        .catch((err) => ({
-          ok: false as const,
-          error: err instanceof Error ? err.message : "Tapsifood error",
-          durationMs: Date.now() - tfStarted,
-        })),
-      crawlSnappfoodPage({ page: 0, pageSize: 12 })
-        .then((res) => ({
-          ok: true as const,
-          res,
-          durationMs: Date.now() - sfStarted,
-        }))
-        .catch((err) => ({
-          ok: false as const,
-          error: err instanceof Error ? err.message : "Snappfood error",
-          durationMs: Date.now() - sfStarted,
-        })),
-    ]);
-
-    const seenSlugs = new Set<string>();
-    const combined: CrawledRestaurant[] = [];
-
-    for (const entry of settled) {
-      for (const item of entry.items) {
-        if (!seenSlugs.has(item.slug)) {
-          seenSlugs.add(item.slug);
-          combined.push(item);
-        }
+    let backendHit: CrawlSnapshot | null = null;
+    if (!refresh) {
+      const backendRes = await readBackendCache<CrawlSnapshot>(
+        RESTAURANTS_CACHE_KEY
+      );
+      if (
+        backendRes?.hit &&
+        backendRes.payload &&
+        Array.isArray(backendRes.payload.restaurants) &&
+        backendRes.payload.restaurants.length > 0
+      ) {
+        backendHit = backendRes.payload;
       }
     }
 
-    let tfStatus: SourceCrawlStatus;
-    if (tfResult.ok) {
-      appendTapsifoodPage(
-        tfResult.res.restaurants,
-        0,
-        tfResult.res.total,
-        tfResult.res.hasMore
-      );
-      tfStatus = {
-        id: "tapsifood",
-        label: meta.tapsifood.label,
-        url: meta.tapsifood.url,
-        status: "ok",
-        count: tfResult.res.total || tfResult.res.restaurants.length,
-        durationMs: tfResult.durationMs,
-        lastCrawledAt: new Date().toISOString(),
-      };
+    if (backendHit) {
+      hydrateCrawlerCacheFromBackend(backendHit);
+      snap = getCachedCrawl();
+      cached = true;
     } else {
-      tfStatus = {
-        id: "tapsifood",
-        label: meta.tapsifood.label,
-        url: meta.tapsifood.url,
-        status: "error",
-        count: 0,
-        durationMs: tfResult.durationMs,
-        error: tfResult.error,
-        lastCrawledAt: new Date().toISOString(),
-      };
+      if (!globalForInflight.__tarkhinehInflightCrawl) {
+        globalForInflight.__tarkhinehInflightCrawl = performFreshCrawl(
+          meta
+        ).finally(() => {
+          globalForInflight.__tarkhinehInflightCrawl = null;
+        });
+      }
+      snap = await globalForInflight.__tarkhinehInflightCrawl;
     }
-
-    let sfStatus: SourceCrawlStatus;
-    if (sfResult.ok) {
-      appendSnappfoodPage(
-        sfResult.res.restaurants,
-        0,
-        sfResult.res.total,
-        sfResult.res.hasMore
-      );
-      sfStatus = {
-        id: "snappfood",
-        label: meta.snappfood.label,
-        url: meta.snappfood.url,
-        status: "ok",
-        count: sfResult.res.total || sfResult.res.restaurants.length,
-        durationMs: sfResult.durationMs,
-        lastCrawledAt: new Date().toISOString(),
-      };
-    } else {
-      sfStatus = {
-        id: "snappfood",
-        label: meta.snappfood.label,
-        url: meta.snappfood.url,
-        status: "error",
-        count: 0,
-        durationMs: sfResult.durationMs,
-        error: sfResult.error,
-        lastCrawledAt: new Date().toISOString(),
-      };
-    }
-
-    sources = [tfStatus, sfStatus, ...settled.map((s) => s.status)];
-    setCachedCrawl(combined, sources);
-    const snap = getCachedCrawl();
-    restaurants = snap.restaurants;
-    crawledAt = snap.crawledAt;
-    snappfoodPage = snap.snappfoodPage;
-    snappfoodTotal = snap.snappfoodTotal;
-    snappfoodHasMore = snap.snappfoodHasMore;
-    tapsifoodPage = snap.tapsifoodPage;
-    tapsifoodTotal = snap.tapsifoodTotal;
-    tapsifoodHasMore = snap.tapsifoodHasMore;
   }
 
   const filterSource = options?.source;
   const filtered =
     filterSource && filterSource !== "all"
-      ? restaurants.filter((r) => r.source === filterSource)
-      : restaurants;
+      ? snap.restaurants.filter((r) => r.source === filterSource)
+      : snap.restaurants;
 
   return {
     restaurants: filtered,
-    sources,
+    sources: snap.sources,
     totalCount: filtered.length,
-    crawledAt,
+    crawledAt: snap.crawledAt,
     cached,
-    snappfoodPage,
-    snappfoodTotal,
-    snappfoodHasMore,
-    tapsifoodPage,
-    tapsifoodTotal,
-    tapsifoodHasMore,
+    snappfoodPage: snap.snappfoodPage,
+    snappfoodTotal: snap.snappfoodTotal,
+    snappfoodHasMore: snap.snappfoodHasMore,
+    tapsifoodPage: snap.tapsifoodPage,
+    tapsifoodTotal: snap.tapsifoodTotal,
+    tapsifoodHasMore: snap.tapsifoodHasMore,
   };
 }
 

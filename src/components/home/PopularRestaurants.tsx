@@ -13,9 +13,10 @@ import type {
   CrawledRestaurant,
   CrawlerResponse,
 } from "../../lib/crawler/types";
+import { toPersianNumbers } from "../../utils/FormatNumber";
 
 function formatRating(rating: number): string {
-  return Number.isFinite(rating) ? rating.toFixed(1) : "—";
+  return Number.isFinite(rating) ? toPersianNumbers(rating.toFixed(1)) : "—";
 }
 
 function RestaurantCardSkeleton() {
@@ -191,17 +192,19 @@ export default function PopularRestaurants() {
                 <div className="p-4 flex items-center justify-between gap-2 bg-white">
                   <Link href={detailHref} className="min-w-0 flex-1">
                     <h3 className="font-bold text-[15px] text-[#1E2420] truncate group-hover:text-[#1F4E34] transition-colors">
-                      {restaurant.name}
+                      {toPersianNumbers(restaurant.name)}
                     </h3>
                     <div className="mt-1.5 flex items-center gap-1 text-xs text-[#6F7571]">
                       <MapPinIcon className="w-3.5 h-3.5 text-[#7C837E] shrink-0" />
                       <span className="truncate">
-                        {restaurant.location ||
-                          `${restaurant.city}${
-                            restaurant.neighborhood
-                              ? `، ${restaurant.neighborhood}`
-                              : ""
-                          }`}
+                        {toPersianNumbers(
+                          restaurant.location ||
+                            `${restaurant.city}${
+                              restaurant.neighborhood
+                                ? `، ${restaurant.neighborhood}`
+                                : ""
+                            }`
+                        )}
                       </span>
                     </div>
                   </Link>
