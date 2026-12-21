@@ -41,9 +41,9 @@ function SidebarLayout() {
         {isAdmin && (
           <Link
             href="/admin"
-            className="group mb-1 flex items-center gap-3 rounded-2xl bg-[#E8F4FC] px-4 py-3 text-[14px] font-bold text-[#0E6BA8] transition-all duration-200 hover:bg-[#D8ECFA] shadow-[inset_0_0_0_1px_rgba(14,107,168,0.12)]"
+            className="group mb-1 flex items-center gap-3 rounded-2xl bg-[#16381C] px-4 py-3 text-[14px] font-bold text-white transition-all duration-200 hover:bg-[#102B15] shadow-[0_8px_18px_-8px_rgba(22,56,28,0.55)]"
           >
-            <HiShieldCheck className="h-[19px] w-[19px] shrink-0 text-[#0E6BA8]" />
+            <HiShieldCheck className="h-[19px] w-[19px] shrink-0 text-[#E5C97B]" />
             <span>
               {user?.role === 2 ? "پنل سوپر ادمین" : "پنل مدیریت"}
             </span>

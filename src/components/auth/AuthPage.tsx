@@ -17,6 +17,7 @@ import {
   FiUser,
 } from "react-icons/fi";
 import useAuth from "../../feachers/authentication/useAuth";
+import { API_BASE_URL } from "../../services/apiClient";
 
 type AuthMode = "login" | "signup" | "forgot";
 type LoginMethod = "email" | "phone";
@@ -41,6 +42,16 @@ interface ForgotFormValues {
 
 const REMEMBER_EMAIL_KEY = "iran_khaneh_remember_email";
 const REMEMBER_PHONE_KEY = "iran_khaneh_remember_phone";
+
+const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
+  google_not_configured: "ورود با گوگل هنوز روی سرور پیکربندی نشده است",
+  google_cancelled: "ورود با حساب گوگل لغو شد",
+  google_invalid_state: "نشست ورود با گوگل منقضی شد. لطفاً دوباره تلاش کنید",
+  google_missing_code: "کد تایید از گوگل دریافت نشد",
+  google_token_failed: "خطا در تایید اطلاعات با گوگل",
+  google_email_unverified: "ایمیل حساب گوگل شما تایید نشده است",
+  google_auth_failed: "خطایی در ورود با گوگل رخ داد. لطفاً دوباره تلاش کنید",
+};
 
 function GoogleIcon() {
   return (
@@ -82,6 +93,7 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
   const { isCreating, createUser, isRegistering, registerUser } = useAuth();
 
@@ -128,6 +140,21 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
       setMode("login");
     }
   }, [queryMode]);
+
+  useEffect(() => {
+    const errorCode = searchParams.get("error");
+    if (!errorCode) return;
+    const msg =
+      GOOGLE_ERROR_MESSAGES[errorCode] ||
+      "خطایی در ورود با حساب گوگل رخ داد";
+    toast.error(msg);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("error");
+    const nextUrl = params.toString()
+      ? `${window.location.pathname}?${params.toString()}`
+      : window.location.pathname;
+    window.history.replaceState(null, "", nextUrl);
+  }, [searchParams]);
 
   const switchMode = (next: AuthMode) => {
     setMode(next);
@@ -195,15 +222,10 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
   };
 
   const handleGoogleClick = () => {
-    toast("ورود با حساب گوگل به زودی فعال می‌شود", {
-      icon: "ℹ️",
-      style: {
-        borderRadius: "999px",
-        background: "#16381C",
-        color: "#F8F7F2",
-        fontSize: "13px",
-      },
-    });
+    if (isGoogleLoading || isSubmitting) return;
+    setIsGoogleLoading(true);
+    const origin = encodeURIComponent(window.location.origin);
+    window.location.href = `${API_BASE_URL}/auth/google?origin=${origin}`;
   };
 
   const inputBaseClass =
@@ -859,10 +881,15 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
                 <button
                   type="button"
                   onClick={handleGoogleClick}
-                  className="w-full h-[48px] rounded-full bg-[#F7F6F1]/90 hover:bg-white border border-[#E4E2DA] hover:border-[#D3D0C5] text-[#1D211C] text-[13.5px] font-bold flex items-center justify-center gap-2.5 transition-all duration-200 shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
+                  disabled={isGoogleLoading || isSubmitting}
+                  className="w-full h-[48px] rounded-full bg-[#F7F6F1]/90 hover:bg-white border border-[#E4E2DA] hover:border-[#D3D0C5] text-[#1D211C] text-[13.5px] font-bold flex items-center justify-center gap-2.5 transition-all duration-200 shadow-[0_1px_2px_rgba(0,0,0,0.02)] disabled:opacity-70"
                 >
                   <GoogleIcon />
-                  <span>ادامه با گوگل</span>
+                  <span>
+                    {isGoogleLoading
+                      ? "در حال انتقال به گوگل..."
+                      : "ادامه با گوگل"}
+                  </span>
                 </button>
 
                 <p className="text-center text-[12.5px] text-[#565C52] mt-6">

@@ -14,7 +14,11 @@ function Navbar() {
   const [open, setOpen] = useState(false);
   const { user } = useUser();
 
-  if (pathname === "/login" || pathname === "/signup") {
+  if (
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname?.startsWith("/admin")
+  ) {
     return null;
   }
 

@@ -62,7 +62,7 @@ const TICKET_STATUS_META: Record<
   },
   IN_PROGRESS: {
     label: "در حال بررسی",
-    badgeClass: "bg-sky-50 text-sky-700 border border-sky-200/80",
+    badgeClass: "bg-[#E2ECE2] text-[#1B432C] border border-[#C8DACB]",
   },
   ANSWERED: {
     label: "پاسخ داده شده",
@@ -70,7 +70,7 @@ const TICKET_STATUS_META: Record<
   },
   CLOSED: {
     label: "بسته شده",
-    badgeClass: "bg-slate-100 text-slate-600 border border-slate-200",
+    badgeClass: "bg-slate-100 text-[#4C5248] border border-slate-200",
   },
 };
 
@@ -110,7 +110,7 @@ function getInitials(name?: string, email?: string | null): string {
 function RoleBadge({ role }: { role: number }) {
   if (role === USER_ROLE.SUPER_ADMIN) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200/90 bg-indigo-50 px-2.5 py-0.5 text-[11.5px] font-bold text-indigo-700">
+      <span className="inline-flex items-center gap-1 rounded-full border border-[#16381C]/20 bg-[#16381C] px-2.5 py-0.5 text-[11.5px] font-bold text-[#E5C97B]">
         <RiCrownLine className="h-3.5 w-3.5" />
         سوپر ادمین
       </span>
@@ -118,14 +118,14 @@ function RoleBadge({ role }: { role: number }) {
   }
   if (role === USER_ROLE.ADMIN) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-sky-200/90 bg-sky-50 px-2.5 py-0.5 text-[11.5px] font-bold text-sky-700">
+      <span className="inline-flex items-center gap-1 rounded-full border border-[#C8DACB] bg-[#E2ECE2] px-2.5 py-0.5 text-[11.5px] font-bold text-[#1B432C]">
         <FiShield className="h-3 w-3" />
         ادمین
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11.5px] font-medium text-slate-600">
+    <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11.5px] font-medium text-[#4C5248]">
       <FiUser className="h-3 w-3" />
       کاربر عادی
     </span>
@@ -253,11 +253,11 @@ export default function AdminDashboard() {
     return (
       <div
         dir="rtl"
-        className="flex min-h-screen items-center justify-center bg-[#F3F8FB]"
+        className="flex min-h-screen items-center justify-center bg-[#F5F4EF]"
       >
-        <div className="flex flex-col items-center gap-3 rounded-2xl bg-white px-8 py-6 shadow-sm border border-[#E6EEF5]">
-          <div className="h-9 w-9 animate-spin rounded-full border-4 border-[#1B93D4]/20 border-t-[#1B93D4]" />
-          <p className="text-[13.5px] font-medium text-slate-600">
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-white px-8 py-6 shadow-sm border border-[#E6E4DC]">
+          <div className="h-9 w-9 animate-spin rounded-full border-4 border-[#16381C]/50/20 border-t-[#16381C]" />
+          <p className="text-[13.5px] font-medium text-[#4C5248]">
             در حال بررسی دسترسی...
           </p>
         </div>
@@ -269,29 +269,29 @@ export default function AdminDashboard() {
     return (
       <div
         dir="rtl"
-        className="flex min-h-screen items-center justify-center bg-[#F3F8FB] px-4"
+        className="flex min-h-screen items-center justify-center bg-[#F5F4EF] px-4"
       >
-        <div className="max-w-md w-full rounded-3xl bg-white p-8 text-center shadow-[0_12px_40px_-16px_rgba(15,45,70,0.12)] border border-[#E6EEF5]">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-[#1B93D4]">
+        <div className="max-w-md w-full rounded-3xl bg-white p-8 text-center shadow-[0_12px_40px_-16px_rgba(22,56,28,0.14)] border border-[#E6E4DC]">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E2ECE2] text-[#16381C]">
             <FiShield className="h-7 w-7" />
           </div>
-          <h1 className="text-xl font-extrabold text-slate-800 mb-2">
+          <h1 className="text-xl font-extrabold text-[#181C17] mb-2">
             ورود به پنل مدیریت
           </h1>
-          <p className="text-[13.5px] text-slate-500 mb-6 leading-relaxed">
+          <p className="text-[13.5px] text-[#60665B] mb-6 leading-relaxed">
             برای دسترسی به داشبورد ادمین و سوپر ادمین، ابتدا با حساب کاربری خود
             وارد شوید.
           </p>
           <div className="flex flex-col gap-2.5">
             <Link
               href="/login"
-              className="inline-flex h-11 items-center justify-center rounded-xl bg-[#1B93D4] text-[14px] font-bold text-white transition hover:bg-[#157EB7]"
+              className="inline-flex h-11 items-center justify-center rounded-xl bg-[#16381C] text-[14px] font-bold text-white transition hover:bg-[#102B15]"
             >
               رفتن به صفحه ورود
             </Link>
             <Link
               href="/"
-              className="inline-flex h-10 items-center justify-center rounded-xl border border-slate-200 text-[13px] font-medium text-slate-600 transition hover:bg-slate-50"
+              className="inline-flex h-10 items-center justify-center rounded-xl border border-slate-200 text-[13px] font-medium text-[#4C5248] transition hover:bg-slate-50"
             >
               بازگشت به صفحه اصلی
             </Link>
@@ -305,29 +305,29 @@ export default function AdminDashboard() {
     return (
       <div
         dir="rtl"
-        className="flex min-h-screen items-center justify-center bg-[#F3F8FB] px-4"
+        className="flex min-h-screen items-center justify-center bg-[#F5F4EF] px-4"
       >
-        <div className="max-w-md w-full rounded-3xl bg-white p-8 text-center shadow-[0_12px_40px_-16px_rgba(15,45,70,0.12)] border border-[#E6EEF5]">
+        <div className="max-w-md w-full rounded-3xl bg-white p-8 text-center shadow-[0_12px_40px_-16px_rgba(22,56,28,0.14)] border border-[#E6E4DC]">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
             <FiShield className="h-7 w-7" />
           </div>
-          <h1 className="text-xl font-extrabold text-slate-800 mb-2">
+          <h1 className="text-xl font-extrabold text-[#181C17] mb-2">
             دسترسی غیرمجاز
           </h1>
-          <p className="text-[13.5px] text-slate-500 mb-6 leading-relaxed">
+          <p className="text-[13.5px] text-[#60665B] mb-6 leading-relaxed">
             سطح دسترسی حساب شما کاربر عادی (0) است و امکان مشاهده پنل مدیریت را
             ندارید.
           </p>
           <div className="flex items-center justify-center gap-3">
             <Link
               href="/dashboard"
-              className="inline-flex h-10 px-5 items-center justify-center rounded-xl bg-[#1B93D4] text-[13.5px] font-bold text-white transition hover:bg-[#157EB7]"
+              className="inline-flex h-10 px-5 items-center justify-center rounded-xl bg-[#16381C] text-[13.5px] font-bold text-white transition hover:bg-[#102B15]"
             >
               حساب کاربری من
             </Link>
             <Link
               href="/"
-              className="inline-flex h-10 px-5 items-center justify-center rounded-xl border border-slate-200 text-[13.5px] font-medium text-slate-600 transition hover:bg-slate-50"
+              className="inline-flex h-10 px-5 items-center justify-center rounded-xl border border-slate-200 text-[13.5px] font-medium text-[#4C5248] transition hover:bg-slate-50"
             >
               بازگشت به سایت
             </Link>
@@ -359,7 +359,7 @@ export default function AdminDashboard() {
       label: "کل کاربران",
       value: toPersianDigits(stats?.totalUsers ?? 0),
       icon: FiUsers,
-      iconWrap: "bg-sky-50 text-sky-600",
+      iconWrap: "bg-[#E2ECE2] text-[#1B432C]",
     },
     {
       label: "کاربران با ایمیل ثبت‌شده",
@@ -371,25 +371,25 @@ export default function AdminDashboard() {
       label: "کل تیکت‌های پشتیبانی",
       value: toPersianDigits(stats?.totalTickets ?? 0),
       icon: FiMessageSquare,
-      iconWrap: "bg-cyan-50 text-cyan-600",
+      iconWrap: "bg-[#EAE8DF] text-[#28482C]",
     },
     {
       label: "علاقه‌مندی‌های ثبت‌شده",
       value: toPersianDigits(stats?.totalFavorites ?? 0),
       icon: FiHeart,
-      iconWrap: "bg-indigo-50 text-indigo-600",
+      iconWrap: "bg-[#F4EAE6] text-[#B84A39]",
     },
     {
       label: "سوپر ادمین‌ها (سطح ۲)",
       value: toPersianDigits(stats?.superAdminCount ?? 0),
       icon: RiCrownLine,
-      iconWrap: "bg-violet-50 text-violet-600",
+      iconWrap: "bg-[#16381C] text-[#E5C97B]",
     },
     {
       label: "ادمین‌ها (سطح ۱)",
       value: toPersianDigits(stats?.adminCount ?? 0),
       icon: FiShield,
-      iconWrap: "bg-blue-50 text-blue-600",
+      iconWrap: "bg-[#E2ECE2] text-[#1B432C]",
     },
     {
       label: "تیکت‌های پاسخ داده شده",
@@ -414,32 +414,32 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#F3F8FB] flex text-slate-800">
+    <div dir="rtl" className="min-h-screen bg-[#F5F4EF] flex text-[#181C17]">
       {/* Mobile Sidebar Backdrop */}
       {mobileSidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-40 bg-[#102615]/30 backdrop-blur-[1px] lg:hidden"
           onClick={() => setMobileSidebarOpen(false)}
         />
       )}
 
       {/* ==================== RIGHT SIDEBAR ==================== */}
       <aside
-        className={`fixed inset-y-0 right-0 z-50 w-[264px] shrink-0 bg-white border-l border-[#E6EEF5] flex flex-col transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+        className={`fixed inset-y-0 right-0 z-50 w-[264px] shrink-0 bg-[#FCFCF9] border-l border-[#E6E4DC] flex flex-col transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
           mobileSidebarOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
         {/* Brand Header */}
-        <div className="flex items-center justify-between px-5 pt-6 pb-5 border-b border-[#F1F5F9]">
+        <div className="flex items-center justify-between px-5 pt-6 pb-5 border-b border-[#ECECE4]">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-[#1B93D4] ring-1 ring-sky-100">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E2ECE2] text-[#16381C] ring-1 ring-[#16381C]/10">
               <FiShield className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-[14.5px] font-extrabold text-slate-800 leading-tight">
+              <h2 className="text-[14.5px] font-extrabold text-[#181C17] leading-tight">
                 پنل مدیریت ایران‌خانه
               </h2>
-              <p className="text-[10.5px] text-slate-400 font-medium mt-0.5">
+              <p className="text-[10.5px] text-[#7E8279] font-medium mt-0.5">
                 Iran Khaneh Admin Portal
               </p>
             </div>
@@ -447,7 +447,7 @@ export default function AdminDashboard() {
           <button
             type="button"
             onClick={() => setMobileSidebarOpen(false)}
-            className="lg:hidden rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="lg:hidden rounded-lg p-1.5 text-[#7E8279] hover:bg-slate-100 hover:text-[#4C5248]"
             aria-label="بستن منو"
           >
             <FiX className="h-5 w-5" />
@@ -469,13 +469,13 @@ export default function AdminDashboard() {
                 }}
                 className={`w-full flex items-center gap-3 rounded-xl px-4 py-3 text-[13.5px] transition-all duration-200 ${
                   active
-                    ? "bg-[#1B93D4] text-white font-bold shadow-[0_8px_18px_-8px_rgba(27,147,212,0.75)]"
-                    : "text-slate-600 font-medium hover:bg-[#F3F8FB] hover:text-slate-900"
+                    ? "bg-[#16381C] text-white font-bold shadow-[0_8px_18px_-8px_rgba(22,56,28,0.65)]"
+                    : "text-[#4C5248] font-medium hover:bg-[#F5F4EF] hover:text-slate-900"
                 }`}
               >
                 <Icon
                   className={`h-[18px] w-[18px] shrink-0 ${
-                    active ? "text-white" : "text-slate-400"
+                    active ? "text-white" : "text-[#7E8279]"
                   }`}
                 />
                 <span>{item.label}</span>
@@ -485,10 +485,10 @@ export default function AdminDashboard() {
         </nav>
 
         {/* Footer Link */}
-        <div className="p-4 border-t border-[#F1F5F9]">
+        <div className="p-4 border-t border-[#ECECE4]">
           <Link
             href="/"
-            className="flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-semibold text-slate-600 hover:bg-[#F3F8FB] hover:text-[#1B93D4] transition-colors"
+            className="flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-semibold text-[#4C5248] hover:bg-[#F5F4EF] hover:text-[#16381C] transition-colors"
           >
             <FiArrowRight className="h-4 w-4" />
             <span>بازگشت به سایت</span>
@@ -499,32 +499,32 @@ export default function AdminDashboard() {
       {/* ==================== MAIN CONTENT AREA ==================== */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Header Bar */}
-        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-[#E6EEF5] px-4 sm:px-7 py-3.5 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 bg-[#FCFCF9]/95 backdrop-blur-sm border-b border-[#E6E4DC] px-4 sm:px-7 py-3.5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
-              className="lg:hidden rounded-xl border border-[#E2EAF2] p-2 text-slate-600 hover:bg-slate-50"
+              className="lg:hidden rounded-xl border border-[#DFDDD4] p-2 text-[#4C5248] hover:bg-slate-50"
               aria-label="باز کردن منو"
             >
               <FiMenu className="h-5 w-5" />
             </button>
-            <h1 className="text-[18px] sm:text-[21px] font-extrabold text-slate-800">
+            <h1 className="text-[18px] sm:text-[21px] font-extrabold text-[#181C17]">
               {TAB_TITLES[activeTab]}
             </h1>
           </div>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
             {/* User Badge */}
-            <div className="flex items-center gap-2.5 rounded-xl border border-[#DDE7F0] bg-[#F8FBFD] px-3 py-1.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sky-100 text-[#1B93D4] shrink-0">
+            <div className="flex items-center gap-2.5 rounded-xl border border-[#E4E2DA] bg-[#F5F4EF] px-3 py-1.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E2ECE2] text-[#16381C] shrink-0">
                 <FiUser className="h-4 w-4" />
               </div>
               <div className="hidden sm:flex flex-col leading-tight">
-                <span className="text-[12.5px] font-bold text-slate-800 max-w-[140px] truncate">
+                <span className="text-[12.5px] font-bold text-[#181C17] max-w-[140px] truncate">
                   {user.name || user.email || "مدیر سیستم"}
                 </span>
-                <span className="mt-0.5 inline-flex items-center gap-1 text-[10.5px] font-semibold text-indigo-600">
+                <span className="mt-0.5 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1B432C]">
                   {isSuperAdmin ? (
                     <>
                       <RiCrownLine className="h-3 w-3" />
@@ -532,8 +532,8 @@ export default function AdminDashboard() {
                     </>
                   ) : (
                     <>
-                      <FiShield className="h-3 w-3 text-sky-600" />
-                      <span className="text-sky-600">ادمین</span>
+                      <FiShield className="h-3 w-3 text-[#1B432C]" />
+                      <span className="text-[#1B432C]">ادمین</span>
                     </>
                   )}
                 </span>
@@ -544,7 +544,7 @@ export default function AdminDashboard() {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDE7F0] bg-white px-3.5 py-2 text-[12.5px] font-semibold text-slate-700 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E4E2DA] bg-white px-3.5 py-2 text-[12.5px] font-semibold text-[#353D37] hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 transition-colors"
             >
               <FiLogOut className="h-4 w-4" />
               <span className="hidden sm:inline">خروج</span>
@@ -564,13 +564,13 @@ export default function AdminDashboard() {
                   return (
                     <div
                       key={card.label}
-                      className="rounded-2xl bg-white border border-[#E7EFF5] px-5 py-5 flex items-center justify-between shadow-[0_6px_24px_-16px_rgba(15,45,70,0.12)] hover:shadow-[0_10px_28px_-14px_rgba(15,45,70,0.16)] transition-shadow"
+                      className="rounded-2xl bg-[#FCFCF9] border border-[#E6E4DC] px-5 py-5 flex items-center justify-between shadow-[0_6px_24px_-16px_rgba(22,56,28,0.14)] hover:shadow-[0_10px_28px_-14px_rgba(22,56,28,0.20)] transition-shadow"
                     >
                       <div className="min-w-0">
-                        <p className="text-[12.5px] font-medium text-slate-500 mb-2 truncate">
+                        <p className="text-[12.5px] font-medium text-[#60665B] mb-2 truncate">
                           {card.label}
                         </p>
-                        <p className="text-[24px] font-extrabold text-slate-800 leading-none">
+                        <p className="text-[24px] font-extrabold text-[#181C17] leading-none">
                           {overviewQuery.isLoading ? "..." : card.value}
                         </p>
                       </div>
@@ -587,18 +587,18 @@ export default function AdminDashboard() {
               {/* Bottom 2-Column Layout */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                 {/* Recent Users (Right / Wide) */}
-                <section className="lg:col-span-8 rounded-2xl bg-white border border-[#E7EFF5] p-5 sm:p-6 shadow-[0_6px_24px_-16px_rgba(15,45,70,0.12)]">
+                <section className="lg:col-span-8 rounded-2xl bg-[#FCFCF9] border border-[#E6E4DC] p-5 sm:p-6 shadow-[0_6px_24px_-16px_rgba(22,56,28,0.14)]">
                   <div className="flex items-center justify-between gap-3 mb-5">
                     <div className="flex items-center gap-2">
-                      <FiUserCheck className="h-5 w-5 text-[#1B93D4]" />
-                      <h2 className="text-[15.5px] font-extrabold text-slate-800">
+                      <FiUserCheck className="h-5 w-5 text-[#16381C]" />
+                      <h2 className="text-[15.5px] font-extrabold text-[#181C17]">
                         آخرین کاربران ثبت‌نامی
                       </h2>
                     </div>
                     <button
                       type="button"
                       onClick={() => setActiveTab("users")}
-                      className="inline-flex items-center gap-1 text-[12.5px] font-bold text-[#1B93D4] hover:text-[#1474A8] transition-colors"
+                      className="inline-flex items-center gap-1 text-[12.5px] font-bold text-[#16381C] hover:text-[#102B15] transition-colors"
                     >
                       <span>مشاهده همه</span>
                       <FiArrowUpLeft className="h-4 w-4" />
@@ -615,7 +615,7 @@ export default function AdminDashboard() {
                       ))}
                     </div>
                   ) : recentUsers.length === 0 ? (
-                    <div className="rounded-2xl bg-[#F8FBFD] border border-dashed border-[#D8E5EF] p-8 text-center text-[13px] text-slate-500">
+                    <div className="rounded-2xl bg-[#F5F4EF] border border-dashed border-[#D6D3C8] p-8 text-center text-[13px] text-[#60665B]">
                       هنوز کاربری ثبت‌نام نکرده است.
                     </div>
                   ) : (
@@ -623,19 +623,19 @@ export default function AdminDashboard() {
                       {recentUsers.map((u) => (
                         <div
                           key={u.id}
-                          className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 rounded-2xl bg-[#F7FAFC] border border-[#EDF2F7] px-4 py-3 hover:border-[#D5E6F3] transition-colors"
+                          className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 rounded-2xl bg-[#F5F4EF] border border-[#EAE8DF] px-4 py-3 hover:border-[#C8DACB] transition-colors"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-100 text-[12.5px] font-extrabold text-[#1674A8]">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E2ECE2] text-[12.5px] font-extrabold text-[#16381C]">
                               {getInitials(u.name, u.email)}
                             </div>
                             <div className="min-w-0">
-                              <p className="text-[13.5px] font-bold text-slate-800 truncate">
+                              <p className="text-[13.5px] font-bold text-[#181C17] truncate">
                                 {u.name || "کاربر بدون نام"}
                               </p>
                               <p
                                 dir="ltr"
-                                className="text-[11.5px] text-slate-500 truncate text-right"
+                                className="text-[11.5px] text-[#60665B] truncate text-right"
                               >
                                 {u.email || u.phoneNumber || "-"}
                               </p>
@@ -648,7 +648,7 @@ export default function AdminDashboard() {
                               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                               فعال
                             </span>
-                            <span className="hidden md:inline-block text-[11.5px] text-slate-400 min-w-[85px] text-left">
+                            <span className="hidden md:inline-block text-[11.5px] text-[#7E8279] min-w-[85px] text-left">
                               {formatPersianDate(u.createdAt)}
                             </span>
                           </div>
@@ -661,10 +661,10 @@ export default function AdminDashboard() {
                 {/* Left Distribution Cards */}
                 <div className="lg:col-span-4 space-y-5">
                   {/* Role Distribution */}
-                  <section className="rounded-2xl bg-white border border-[#E7EFF5] p-5 shadow-[0_6px_24px_-16px_rgba(15,45,70,0.12)]">
+                  <section className="rounded-2xl bg-[#FCFCF9] border border-[#E6E4DC] p-5 shadow-[0_6px_24px_-16px_rgba(22,56,28,0.14)]">
                     <div className="flex items-center gap-2 mb-4">
-                      <FiShield className="h-[18px] w-[18px] text-[#1B93D4]" />
-                      <h2 className="text-[14.5px] font-extrabold text-slate-800">
+                      <FiShield className="h-[18px] w-[18px] text-[#16381C]" />
+                      <h2 className="text-[14.5px] font-extrabold text-[#181C17]">
                         توزیع نقش کاربران
                       </h2>
                     </div>
@@ -672,18 +672,18 @@ export default function AdminDashboard() {
                       {roleDistribution.map((item) => {
                         const pillClass =
                           item.role === USER_ROLE.SUPER_ADMIN
-                            ? "bg-indigo-50 text-indigo-700"
+                            ? "bg-[#16381C] text-[#E5C97B]"
                             : item.role === USER_ROLE.ADMIN
-                            ? "bg-sky-50 text-sky-700"
-                            : "bg-slate-100 text-slate-700";
+                            ? "bg-[#E2ECE2] text-[#1B432C]"
+                            : "bg-slate-100 text-[#353D37]";
                         return (
                           <div
                             key={item.role}
                             className="flex items-center justify-between border-b border-slate-100 pb-2.5 last:border-b-0 last:pb-0"
                           >
-                            <span className="text-[13px] font-medium text-slate-600">
+                            <span className="text-[13px] font-medium text-[#4C5248]">
                               {item.label}
-                              <span className="mr-1.5 text-[11px] text-slate-400">
+                              <span className="mr-1.5 text-[11px] text-[#7E8279]">
                                 ({item.role})
                               </span>
                             </span>
@@ -699,10 +699,10 @@ export default function AdminDashboard() {
                   </section>
 
                   {/* Ticket Status Distribution */}
-                  <section className="rounded-2xl bg-white border border-[#E7EFF5] p-5 shadow-[0_6px_24px_-16px_rgba(15,45,70,0.12)]">
+                  <section className="rounded-2xl bg-[#FCFCF9] border border-[#E6E4DC] p-5 shadow-[0_6px_24px_-16px_rgba(22,56,28,0.14)]">
                     <div className="flex items-center gap-2 mb-4">
-                      <FiTag className="h-[18px] w-[18px] text-[#1B93D4]" />
-                      <h2 className="text-[14.5px] font-extrabold text-slate-800">
+                      <FiTag className="h-[18px] w-[18px] text-[#16381C]" />
+                      <h2 className="text-[14.5px] font-extrabold text-[#181C17]">
                         توزیع تیکت‌ها بر اساس وضعیت
                       </h2>
                     </div>
@@ -712,10 +712,10 @@ export default function AdminDashboard() {
                           key={item.status}
                           className="flex items-center justify-between border-b border-slate-100 pb-2.5 last:border-b-0 last:pb-0"
                         >
-                          <span className="text-[13px] font-medium text-slate-600">
+                          <span className="text-[13px] font-medium text-[#4C5248]">
                             {item.label}
                           </span>
-                          <span className="rounded-full bg-sky-50 px-3 py-0.5 text-[12px] font-bold text-[#1474A8]">
+                          <span className="rounded-full bg-[#E2ECE2] px-3 py-0.5 text-[12px] font-bold text-[#1B432C]">
                             {toPersianDigits(item.count)} تیکت
                           </span>
                         </div>
@@ -729,16 +729,16 @@ export default function AdminDashboard() {
 
           {/* ==================== TAB: USERS ==================== */}
           {activeTab === "users" && (
-            <section className="rounded-2xl bg-white border border-[#E7EFF5] p-5 sm:p-6 shadow-[0_6px_24px_-16px_rgba(15,45,70,0.12)]">
+            <section className="rounded-2xl bg-[#FCFCF9] border border-[#E6E4DC] p-5 sm:p-6 shadow-[0_6px_24px_-16px_rgba(22,56,28,0.14)]">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
                 <div className="relative flex-1 max-w-md">
-                  <FiSearch className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <FiSearch className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7E8279]" />
                   <input
                     type="text"
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
                     placeholder="جستجو بر اساس نام، ایمیل یا شماره همراه..."
-                    className="w-full h-10 rounded-xl border border-[#DCE6F0] bg-[#F8FBFD] pr-10 pl-3 text-[13px] text-slate-700 placeholder:text-slate-400 focus:border-[#1B93D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B93D4]/15"
+                    className="w-full h-10 rounded-xl border border-[#DFDDD4] bg-[#F5F4EF] pr-10 pl-3 text-[13px] text-[#353D37] placeholder:text-[#7E8279] focus:border-[#16381C]/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#16381C]/10"
                   />
                 </div>
 
@@ -755,8 +755,8 @@ export default function AdminDashboard() {
                       onClick={() => setUserRoleFilter(opt.value)}
                       className={`rounded-xl px-3.5 py-1.5 text-[12px] font-bold transition-colors ${
                         userRoleFilter === opt.value
-                          ? "bg-[#1B93D4] text-white"
-                          : "bg-[#F3F8FB] text-slate-600 hover:bg-[#E5F0F7]"
+                          ? "bg-[#16381C] text-white"
+                          : "bg-[#F5F4EF] text-[#4C5248] hover:bg-[#E2ECE2]"
                       }`}
                     >
                       {opt.label}
@@ -768,7 +768,7 @@ export default function AdminDashboard() {
               <div className="overflow-x-auto">
                 <table className="w-full text-right border-collapse min-w-[760px]">
                   <thead>
-                    <tr className="border-b border-[#E7EFF5] text-[12px] font-bold text-slate-500">
+                    <tr className="border-b border-[#E6E4DC] text-[12px] font-bold text-[#60665B]">
                       <th className="py-3 px-3">کاربر</th>
                       <th className="py-3 px-3">ایمیل</th>
                       <th className="py-3 px-3">شماره همراه</th>
@@ -778,12 +778,12 @@ export default function AdminDashboard() {
                       <th className="py-3 px-3 text-center">عملیات</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F1F5F9] text-[13px]">
+                  <tbody className="divide-y divide-[#ECECE4] text-[13px]">
                     {usersQuery.isLoading ? (
                       <tr>
                         <td
                           colSpan={7}
-                          className="py-10 text-center text-slate-400"
+                          className="py-10 text-center text-[#7E8279]"
                         >
                           در حال بارگذاری لیست کاربران...
                         </td>
@@ -792,7 +792,7 @@ export default function AdminDashboard() {
                       <tr>
                         <td
                           colSpan={7}
-                          className="py-10 text-center text-slate-400"
+                          className="py-10 text-center text-[#7E8279]"
                         >
                           کاربری با این مشخصات یافت نشد.
                         </td>
@@ -801,22 +801,22 @@ export default function AdminDashboard() {
                       (usersQuery.data?.users ?? []).map((u) => (
                         <tr
                           key={u.id}
-                          className="hover:bg-[#F8FBFD] transition-colors"
+                          className="hover:bg-[#F5F4EF] transition-colors"
                         >
                           <td className="py-3.5 px-3">
                             <div className="flex items-center gap-2.5">
-                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-100 text-[11.5px] font-extrabold text-[#1674A8]">
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E2ECE2] text-[11.5px] font-extrabold text-[#16381C]">
                                 {getInitials(u.name, u.email)}
                               </div>
-                              <span className="font-bold text-slate-800">
+                              <span className="font-bold text-[#181C17]">
                                 {u.name || "بدون نام"}
                               </span>
                             </div>
                           </td>
-                          <td className="py-3.5 px-3 text-slate-600" dir="ltr">
+                          <td className="py-3.5 px-3 text-[#4C5248]" dir="ltr">
                             <div className="text-right">{u.email || "-"}</div>
                           </td>
-                          <td className="py-3.5 px-3 text-slate-600" dir="ltr">
+                          <td className="py-3.5 px-3 text-[#4C5248]" dir="ltr">
                             <div className="text-right">
                               {u.phoneNumber || "-"}
                             </div>
@@ -824,20 +824,20 @@ export default function AdminDashboard() {
                           <td className="py-3.5 px-3">
                             <div className="flex items-center gap-1.5">
                               <RoleBadge role={u.role} />
-                              <span className="text-[11px] text-slate-400 font-mono">
+                              <span className="text-[11px] text-[#7E8279] font-mono">
                                 ({u.role})
                               </span>
                             </div>
                           </td>
-                          <td className="py-3.5 px-3 text-slate-600">
+                          <td className="py-3.5 px-3 text-[#4C5248]">
                             {toPersianDigits(u.ticketsCount)}
                           </td>
-                          <td className="py-3.5 px-3 text-slate-500 text-[12px]">
+                          <td className="py-3.5 px-3 text-[#60665B] text-[12px]">
                             {formatPersianDate(u.createdAt)}
                           </td>
                           <td className="py-3.5 px-3 text-center">
                             {u.role === USER_ROLE.SUPER_ADMIN ? (
-                              <span className="text-[11.5px] font-semibold text-indigo-500">
+                              <span className="text-[11.5px] font-semibold text-[#16381C]/60">
                                 غیرقابل تغییر
                               </span>
                             ) : isSuperAdmin ? (
@@ -848,7 +848,7 @@ export default function AdminDashboard() {
                                 className={`rounded-xl px-3 py-1.5 text-[11.5px] font-bold transition-colors disabled:opacity-50 ${
                                   u.role === USER_ROLE.ADMIN
                                     ? "bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100"
-                                    : "bg-sky-50 text-[#1474A8] border border-sky-200 hover:bg-sky-100"
+                                    : "bg-[#E2ECE2] text-[#1B432C] border border-[#C8DACB] hover:bg-[#E2ECE2]"
                                 }`}
                               >
                                 {u.role === USER_ROLE.ADMIN
@@ -856,7 +856,7 @@ export default function AdminDashboard() {
                                   : "ارتقا به ادمین"}
                               </button>
                             ) : (
-                              <span className="text-[11px] text-slate-400">
+                              <span className="text-[11px] text-[#7E8279]">
                                 مخصوص سوپر ادمین
                               </span>
                             )}
@@ -873,13 +873,13 @@ export default function AdminDashboard() {
           {/* ==================== TAB: ADMINS ==================== */}
           {activeTab === "admins" && (
             <div className="space-y-5">
-              <section className="rounded-2xl bg-white border border-[#E7EFF5] p-5 sm:p-6 shadow-[0_6px_24px_-16px_rgba(15,45,70,0.12)]">
+              <section className="rounded-2xl bg-[#FCFCF9] border border-[#E6E4DC] p-5 sm:p-6 shadow-[0_6px_24px_-16px_rgba(22,56,28,0.14)]">
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                   <div>
-                    <h2 className="text-[15.5px] font-extrabold text-slate-800">
+                    <h2 className="text-[15.5px] font-extrabold text-[#181C17]">
                       لیست مدیران و سوپر ادمین‌ها
                     </h2>
-                    <p className="text-[12.5px] text-slate-500 mt-0.5">
+                    <p className="text-[12.5px] text-[#60665B] mt-0.5">
                       سطح ۲: سوپر ادمین (دسترسی کامل) — سطح ۱: ادمین (مدیریت
                       تیکت‌ها و مشاهده کاربران)
                     </p>
@@ -891,7 +891,7 @@ export default function AdminDashboard() {
                         setUserRoleFilter("0");
                         setActiveTab("users");
                       }}
-                      className="rounded-xl bg-[#1B93D4] px-4 py-2 text-[12.5px] font-bold text-white hover:bg-[#157EB7] transition-colors"
+                      className="rounded-xl bg-[#16381C] px-4 py-2 text-[12.5px] font-bold text-white hover:bg-[#102B15] transition-colors"
                     >
                       + ارتقای کاربر به ادمین
                     </button>
@@ -899,7 +899,7 @@ export default function AdminDashboard() {
                 </div>
 
                 {managersQuery.isLoading ? (
-                  <p className="text-center py-8 text-[13px] text-slate-400">
+                  <p className="text-center py-8 text-[13px] text-[#7E8279]">
                     در حال بارگذاری...
                   </p>
                 ) : (
@@ -907,25 +907,25 @@ export default function AdminDashboard() {
                     {(managersQuery.data?.admins ?? []).map((admin) => (
                       <div
                         key={admin.id}
-                        className="flex items-center justify-between gap-3 rounded-2xl border border-[#E7EFF5] bg-[#F8FBFD] p-4"
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-[#E6E4DC] bg-[#F5F4EF] p-4"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <div
                             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full font-extrabold text-[13px] ${
                               admin.role === USER_ROLE.SUPER_ADMIN
-                                ? "bg-indigo-100 text-indigo-700"
-                                : "bg-sky-100 text-sky-700"
+                                ? "bg-[#16381C] text-[#E5C97B]"
+                                : "bg-[#E2ECE2] text-[#1B432C]"
                             }`}
                           >
                             {getInitials(admin.name, admin.email)}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-[13.5px] font-bold text-slate-800 truncate">
+                            <p className="text-[13.5px] font-bold text-[#181C17] truncate">
                               {admin.name || "مدیر"}
                             </p>
                             <p
                               dir="ltr"
-                              className="text-[11.5px] text-slate-500 truncate text-right"
+                              className="text-[11.5px] text-[#60665B] truncate text-right"
                             >
                               {admin.email || admin.phoneNumber || "-"}
                             </p>
@@ -958,18 +958,18 @@ export default function AdminDashboard() {
                 )}
               </section>
 
-              <section className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-5">
-                <h3 className="text-[13.5px] font-extrabold text-indigo-900 mb-1.5 flex items-center gap-2">
+              <section className="rounded-2xl border border-[#C8DACB] bg-[#EBF2EC]/70 p-5">
+                <h3 className="text-[13.5px] font-extrabold text-[#16381C] mb-1.5 flex items-center gap-2">
                   <RiCrownLine className="h-4 w-4" />
                   ارتقا به سوپر ادمین (سطح ۲) از طریق اسکریپت
                 </h3>
-                <p className="text-[12.5px] text-indigo-800/80 mb-3">
+                <p className="text-[12.5px] text-[#3B523F] mb-3">
                   برای امنیت بیشتر، ارتقا به سوپر ادمین فقط با اجرای اسکریپت در
                   بکند و با ایمیل مشخص انجام می‌شود:
                 </p>
                 <code
                   dir="ltr"
-                  className="block rounded-xl bg-slate-900 px-4 py-3 text-[12.5px] text-sky-300 font-mono overflow-x-auto"
+                  className="block rounded-xl bg-[#102615] px-4 py-3 text-[12.5px] text-[#D4E7D7] font-mono overflow-x-auto"
                 >
                   cd backend && npm run promote:super-admin -- user@example.com
                 </code>
@@ -979,15 +979,15 @@ export default function AdminDashboard() {
 
           {/* ==================== TAB: TICKETS & EMAIL SUPPORT ==================== */}
           {(activeTab === "tickets" || activeTab === "email-support") && (
-            <section className="rounded-2xl bg-white border border-[#E7EFF5] p-5 sm:p-6 shadow-[0_6px_24px_-16px_rgba(15,45,70,0.12)]">
+            <section className="rounded-2xl bg-[#FCFCF9] border border-[#E6E4DC] p-5 sm:p-6 shadow-[0_6px_24px_-16px_rgba(22,56,28,0.14)]">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <div>
-                  <h2 className="text-[15.5px] font-extrabold text-slate-800">
+                  <h2 className="text-[15.5px] font-extrabold text-[#181C17]">
                     {activeTab === "email-support"
                       ? "تیکت‌های دارای ایمیل"
                       : "همه تیکت‌های پشتیبانی"}
                   </h2>
-                  <p className="text-[12px] text-slate-500 mt-0.5">
+                  <p className="text-[12px] text-[#60665B] mt-0.5">
                     {toPersianDigits(filteredTickets.length)} مورد یافت شد
                   </p>
                 </div>
@@ -1006,8 +1006,8 @@ export default function AdminDashboard() {
                       onClick={() => setTicketStatusFilter(opt.value)}
                       className={`rounded-xl px-3 py-1.5 text-[12px] font-bold transition-colors ${
                         ticketStatusFilter === opt.value
-                          ? "bg-[#1B93D4] text-white"
-                          : "bg-[#F3F8FB] text-slate-600 hover:bg-[#E5F0F7]"
+                          ? "bg-[#16381C] text-white"
+                          : "bg-[#F5F4EF] text-[#4C5248] hover:bg-[#E2ECE2]"
                       }`}
                     >
                       {opt.label}
@@ -1017,11 +1017,11 @@ export default function AdminDashboard() {
               </div>
 
               {ticketsQuery.isLoading ? (
-                <p className="text-center py-10 text-[13px] text-slate-400">
+                <p className="text-center py-10 text-[13px] text-[#7E8279]">
                   در حال بارگذاری تیکت‌ها...
                 </p>
               ) : filteredTickets.length === 0 ? (
-                <div className="rounded-2xl bg-[#F8FBFD] border border-dashed border-[#D8E5EF] p-10 text-center text-[13px] text-slate-500">
+                <div className="rounded-2xl bg-[#F5F4EF] border border-dashed border-[#D6D3C8] p-10 text-center text-[13px] text-[#60665B]">
                   تیکتی در این بخش ثبت نشده است.
                 </div>
               ) : (
@@ -1031,17 +1031,17 @@ export default function AdminDashboard() {
                     return (
                       <div
                         key={ticket.id}
-                        className="rounded-2xl border border-[#E7EFF5] bg-[#F8FBFD] p-4 sm:p-5 space-y-3"
+                        className="rounded-2xl border border-[#E6E4DC] bg-[#F5F4EF] p-4 sm:p-5 space-y-3"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
-                            <h3 className="text-[14px] font-extrabold text-slate-800">
+                            <h3 className="text-[14px] font-extrabold text-[#181C17]">
                               {ticket.subject}
                             </h3>
-                            <p className="text-[12px] text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <p className="text-[12px] text-[#60665B] mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                               <span>{ticket.fullName}</span>
                               {ticket.email && (
-                                <span dir="ltr" className="text-[#1474A8]">
+                                <span dir="ltr" className="text-[#1B432C]">
                                   {ticket.email}
                                 </span>
                               )}
@@ -1058,7 +1058,7 @@ export default function AdminDashboard() {
                           </span>
                         </div>
 
-                        <p className="text-[13px] text-slate-700 leading-relaxed whitespace-pre-wrap">
+                        <p className="text-[13px] text-[#353D37] leading-relaxed whitespace-pre-wrap">
                           {ticket.message}
                         </p>
 
@@ -1073,7 +1073,7 @@ export default function AdminDashboard() {
                           <button
                             type="button"
                             onClick={() => handleOpenReply(ticket)}
-                            className="rounded-xl bg-[#1B93D4] px-4 py-1.5 text-[12px] font-bold text-white hover:bg-[#157EB7] transition-colors"
+                            className="rounded-xl bg-[#16381C] px-4 py-1.5 text-[12px] font-bold text-white hover:bg-[#102B15] transition-colors"
                           >
                             {ticket.reply ? "ویرایش پاسخ" : "ثبت پاسخ"}
                           </button>
@@ -1082,9 +1082,9 @@ export default function AdminDashboard() {
                               href={`mailto:${ticket.email}?subject=${encodeURIComponent(
                                 `پاسخ: ${ticket.subject}`
                               )}`}
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE6F0] bg-white px-3.5 py-1.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50"
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFDDD4] bg-white px-3.5 py-1.5 text-[12px] font-semibold text-[#353D37] hover:bg-slate-50"
                             >
-                              <FiMail className="h-3.5 w-3.5 text-[#1B93D4]" />
+                              <FiMail className="h-3.5 w-3.5 text-[#16381C]" />
                               ارسال ایمیل مستقیم
                             </a>
                           )}
@@ -1102,28 +1102,28 @@ export default function AdminDashboard() {
       {/* ==================== REPLY MODAL ==================== */}
       {replyTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#102615]/40 backdrop-blur-[2px] p-4"
           onClick={() => setReplyTarget(null)}
         >
           <div
-            className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl border border-[#E6EEF5]"
+            className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl border border-[#E6E4DC]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-[16px] font-extrabold text-slate-800">
+              <h3 className="text-[16px] font-extrabold text-[#181C17]">
                 پاسخ به تیکت
               </h3>
               <button
                 type="button"
                 onClick={() => setReplyTarget(null)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-lg p-1.5 text-[#7E8279] hover:bg-slate-100 hover:text-[#4C5248]"
               >
                 <FiX className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="rounded-xl bg-[#F3F8FB] p-3 mb-4 text-[12.5px] text-slate-600">
-              <p className="font-bold text-slate-800 mb-1">
+            <div className="rounded-xl bg-[#F5F4EF] p-3 mb-4 text-[12.5px] text-[#4C5248]">
+              <p className="font-bold text-[#181C17] mb-1">
                 {replyTarget.subject}
               </p>
               <p className="line-clamp-3">{replyTarget.message}</p>
@@ -1131,7 +1131,7 @@ export default function AdminDashboard() {
 
             <form onSubmit={handleSubmitReply} className="space-y-4">
               <div>
-                <label className="block text-[12.5px] font-bold text-slate-700 mb-1.5">
+                <label className="block text-[12.5px] font-bold text-[#353D37] mb-1.5">
                   وضعیت تیکت
                 </label>
                 <select
@@ -1139,7 +1139,7 @@ export default function AdminDashboard() {
                   onChange={(e) =>
                     setReplyStatus(e.target.value as TicketStatus)
                   }
-                  className="w-full h-10 rounded-xl border border-[#DCE6F0] bg-[#F8FBFD] px-3 text-[13px] text-slate-700 focus:border-[#1B93D4] focus:bg-white focus:outline-none"
+                  className="w-full h-10 rounded-xl border border-[#DFDDD4] bg-[#F5F4EF] px-3 text-[13px] text-[#353D37] focus:border-[#16381C]/50 focus:bg-white focus:outline-none"
                 >
                   <option value="IN_PROGRESS">در حال بررسی</option>
                   <option value="ANSWERED">پاسخ داده شده</option>
@@ -1149,7 +1149,7 @@ export default function AdminDashboard() {
               </div>
 
               <div>
-                <label className="block text-[12.5px] font-bold text-slate-700 mb-1.5">
+                <label className="block text-[12.5px] font-bold text-[#353D37] mb-1.5">
                   متن پاسخ
                 </label>
                 <textarea
@@ -1157,7 +1157,7 @@ export default function AdminDashboard() {
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
                   placeholder="پاسخ خود را بنویسید..."
-                  className="w-full rounded-xl border border-[#DCE6F0] bg-[#F8FBFD] p-3 text-[13px] text-slate-700 focus:border-[#1B93D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B93D4]/15"
+                  className="w-full rounded-xl border border-[#DFDDD4] bg-[#F5F4EF] p-3 text-[13px] text-[#353D37] focus:border-[#16381C]/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#16381C]/10"
                 />
               </div>
 
@@ -1165,14 +1165,14 @@ export default function AdminDashboard() {
                 <button
                   type="button"
                   onClick={() => setReplyTarget(null)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-[13px] font-semibold text-slate-600 hover:bg-slate-50"
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-[13px] font-semibold text-[#4C5248] hover:bg-slate-50"
                 >
                   انصراف
                 </button>
                 <button
                   type="submit"
                   disabled={replyMutation.isPending}
-                  className="rounded-xl bg-[#1B93D4] px-5 py-2 text-[13px] font-bold text-white hover:bg-[#157EB7] disabled:opacity-60"
+                  className="rounded-xl bg-[#16381C] px-5 py-2 text-[13px] font-bold text-white hover:bg-[#102B15] disabled:opacity-60"
                 >
                   {replyMutation.isPending ? "در حال ثبت..." : "ثبت پاسخ"}
                 </button>
