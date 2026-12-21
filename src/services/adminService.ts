@@ -7,6 +7,8 @@ export interface AdminOverviewStats {
   adminCount: number;
   regularUserCount: number;
   totalTickets: number;
+  chatTicketsCount?: number;
+  supportMessagesCount?: number;
   openTickets: number;
   inProgressTickets: number;
   answeredTickets: number;

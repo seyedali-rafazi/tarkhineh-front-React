@@ -50,7 +50,7 @@ export default function GoogleAuthCallbackPage() {
         queryClient.setQueryData(["user"], profile);
         toast.success("ورود با گوگل با موفقیت انجام شد");
         const role = profile.user.role ?? 0;
-        router.replace(role >= 1 ? "/admin" : "/dashboard");
+        router.replace(role >= 1 ? "/admin" : "/");
       } catch {
         setAccessToken(null);
         toast.error("خطا در دریافت اطلاعات حساب کاربری.");

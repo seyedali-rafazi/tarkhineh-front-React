@@ -21,11 +21,9 @@ import { API_BASE_URL } from "../../services/apiClient";
 import { resendVerificationEmail } from "../../services/userAuthService";
 
 type AuthMode = "login" | "signup" | "forgot" | "verify-sent";
-type LoginMethod = "email" | "phone";
 
 interface LoginFormValues {
   email: string;
-  phoneNumber: string;
   password: string;
 }
 
@@ -42,7 +40,6 @@ interface ForgotFormValues {
 }
 
 const REMEMBER_EMAIL_KEY = "iran_khaneh_remember_email";
-const REMEMBER_PHONE_KEY = "iran_khaneh_remember_phone";
 
 const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
   google_not_configured: "ورود با گوگل هنوز روی سرور پیکربندی نشده است",
@@ -89,7 +86,6 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
     queryMode === "signup" || initialMode === "signup" ? "signup" : "login";
 
   const [mode, setMode] = useState<AuthMode>(resolvedInitial);
-  const [loginMethod, setLoginMethod] = useState<LoginMethod>("email");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
@@ -102,7 +98,7 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
   const { isCreating, createUser, isRegistering, registerUser } = useAuth();
 
   const loginForm = useForm<LoginFormValues>({
-    defaultValues: { email: "", phoneNumber: "", password: "" },
+    defaultValues: { email: "", password: "" },
   });
 
   const signupForm = useForm<SignupFormValues>({
@@ -122,14 +118,8 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
   useEffect(() => {
     try {
       const savedEmail = localStorage.getItem(REMEMBER_EMAIL_KEY);
-      const savedPhone = localStorage.getItem(REMEMBER_PHONE_KEY);
       if (savedEmail) {
         loginForm.setValue("email", savedEmail);
-        setLoginMethod("email");
-        setRememberMe(true);
-      } else if (savedPhone) {
-        loginForm.setValue("phoneNumber", savedPhone);
-        setLoginMethod("phone");
         setRememberMe(true);
       }
     } catch {
@@ -191,35 +181,24 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
   };
 
   const handleLoginSubmit = (data: LoginFormValues) => {
-    const email = loginMethod === "email" ? data.email.trim().toLowerCase() : "";
-    const phone =
-      loginMethod === "phone" ? data.phoneNumber.trim().replace(/\s+/g, "") : "";
+    const email = data.email.trim().toLowerCase();
 
     try {
-      if (rememberMe) {
-        if (loginMethod === "email" && email) {
-          localStorage.setItem(REMEMBER_EMAIL_KEY, email);
-          localStorage.removeItem(REMEMBER_PHONE_KEY);
-        } else if (loginMethod === "phone" && phone) {
-          localStorage.setItem(REMEMBER_PHONE_KEY, phone);
-          localStorage.removeItem(REMEMBER_EMAIL_KEY);
-        }
+      if (rememberMe && email) {
+        localStorage.setItem(REMEMBER_EMAIL_KEY, email);
       } else {
         localStorage.removeItem(REMEMBER_EMAIL_KEY);
-        localStorage.removeItem(REMEMBER_PHONE_KEY);
       }
     } catch {
       // ignore storage errors
     }
 
     createUser(
-      loginMethod === "email"
-        ? { email, password: data.password }
-        : { phoneNumber: phone, password: data.password },
+      { email, password: data.password },
       {
         onSuccess: (res) => {
           const role = res?.user?.role ?? 0;
-          router.push(role >= 1 ? "/admin" : "/dashboard");
+          router.push(role >= 1 ? "/admin" : "/");
         },
         onError: (err: any) => {
           if (err?.code === "EMAIL_NOT_VERIFIED" && (err?.email || email)) {
@@ -248,7 +227,7 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
             setMode("verify-sent");
             return;
           }
-          router.push("/dashboard");
+          router.push("/");
         },
         onError: (err: any) => {
           if (err?.code === "EMAIL_NOT_VERIFIED") {
@@ -390,8 +369,8 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
                   : mode === "forgot"
                   ? "ایمیل ثبت‌شده در حساب کاربری خود را وارد کنید"
                   : mode === "signup"
-                  ? "ایمیل برای تایید حساب الزامی است؛ شماره همراه را جداگانه وارد کنید"
-                  : "برای ادامه، با ایمیل یا شماره همراه خود وارد شوید"}
+                  ? "اطلاعات خود را برای ساخت حساب وارد کنید"
+                  : "برای ادامه، وارد حساب کاربری خود شوید"}
               </p>
             </div>
 
@@ -445,108 +424,37 @@ export default function AuthPage({ initialMode = "login" }: AuthPageProps) {
                 className="space-y-3.5"
                 noValidate
               >
-                {/* Method selector: Email (primary) vs Phone (separate) */}
-                <div className="flex items-center justify-center gap-2 pb-1">
-                  <button
-                    type="button"
-                    onClick={() => setLoginMethod("email")}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-all ${
-                      loginMethod === "email"
-                        ? "bg-[#E2ECE2] text-[#16381C] ring-1 ring-[#16381C]/20"
-                        : "bg-transparent text-[#60665B] hover:bg-[#EAE8DF]"
-                    }`}
-                  >
-                    <FiMail className="w-3.5 h-3.5" />
-                    <span>ورود با ایمیل</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLoginMethod("phone")}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-all ${
-                      loginMethod === "phone"
-                        ? "bg-[#E2ECE2] text-[#16381C] ring-1 ring-[#16381C]/20"
-                        : "bg-transparent text-[#60665B] hover:bg-[#EAE8DF]"
-                    }`}
-                  >
-                    <FiPhone className="w-3.5 h-3.5" />
-                    <span>ورود با شماره همراه</span>
-                  </button>
+                {/* Email input */}
+                <div>
+                  <div className="relative">
+                    <FiMail
+                      className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#282D27]"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="email"
+                      autoComplete="email"
+                      dir="ltr"
+                      placeholder="ایمیل"
+                      {...loginForm.register("email", {
+                        required: "وارد کردن ایمیل الزامی است",
+                        validate: (val) =>
+                          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim()) ||
+                          "لطفاً یک ایمیل معتبر وارد کنید",
+                      })}
+                      className={`${inputBaseClass} pr-11 pl-4 text-right placeholder:text-right ${
+                        loginForm.formState.errors.email
+                          ? "border-[#C30000]/60 focus:border-[#C30000] focus:ring-[#C30000]/10"
+                          : ""
+                      }`}
+                    />
+                  </div>
+                  {loginForm.formState.errors.email && (
+                    <p className="text-[11.5px] text-[#C30000] mt-1.5 pr-4">
+                      {loginForm.formState.errors.email.message}
+                    </p>
+                  )}
                 </div>
-
-                {/* Email OR Phone input (strictly separated) */}
-                {loginMethod === "email" ? (
-                  <div>
-                    <div className="relative">
-                      <FiMail
-                        className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#282D27]"
-                        aria-hidden="true"
-                      />
-                      <input
-                        type="email"
-                        autoComplete="email"
-                        dir="ltr"
-                        placeholder="ایمیل (مثال: name@example.com)"
-                        {...loginForm.register("email", {
-                          validate: (val) => {
-                            if (loginMethod !== "email") return true;
-                            const v = val.trim();
-                            if (!v) return "وارد کردن ایمیل الزامی است";
-                            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
-                              return "لطفاً یک ایمیل معتبر وارد کنید";
-                            }
-                            return true;
-                          },
-                        })}
-                        className={`${inputBaseClass} pr-11 pl-4 text-right placeholder:text-right ${
-                          loginForm.formState.errors.email
-                            ? "border-[#C30000]/60 focus:border-[#C30000] focus:ring-[#C30000]/10"
-                            : ""
-                        }`}
-                      />
-                    </div>
-                    {loginForm.formState.errors.email && (
-                      <p className="text-[11.5px] text-[#C30000] mt-1.5 pr-4">
-                        {loginForm.formState.errors.email.message}
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <div>
-                    <div className="relative">
-                      <FiPhone
-                        className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#282D27]"
-                        aria-hidden="true"
-                      />
-                      <input
-                        type="tel"
-                        autoComplete="tel"
-                        dir="ltr"
-                        placeholder="شماره همراه (مثال: 09123456789)"
-                        {...loginForm.register("phoneNumber", {
-                          validate: (val) => {
-                            if (loginMethod !== "phone") return true;
-                            const v = val.trim().replace(/\s+/g, "");
-                            if (!v) return "وارد کردن شماره همراه الزامی است";
-                            if (!/^(\+98|0)?9\d{9}$/.test(v)) {
-                              return "لطفاً یک شماره همراه معتبر وارد کنید";
-                            }
-                            return true;
-                          },
-                        })}
-                        className={`${inputBaseClass} pr-11 pl-4 text-right placeholder:text-right ${
-                          loginForm.formState.errors.phoneNumber
-                            ? "border-[#C30000]/60 focus:border-[#C30000] focus:ring-[#C30000]/10"
-                            : ""
-                        }`}
-                      />
-                    </div>
-                    {loginForm.formState.errors.phoneNumber && (
-                      <p className="text-[11.5px] text-[#C30000] mt-1.5 pr-4">
-                        {loginForm.formState.errors.phoneNumber.message}
-                      </p>
-                    )}
-                  </div>
-                )}
 
                 {/* Password input */}
                 <div>

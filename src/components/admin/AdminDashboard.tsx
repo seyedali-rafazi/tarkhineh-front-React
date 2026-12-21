@@ -13,10 +13,12 @@ import {
   FiGrid,
   FiHeart,
   FiLogOut,
+  FiLock,
   FiMail,
   FiMenu,
   FiMessageSquare,
   FiSearch,
+  FiSend,
   FiShield,
   FiTag,
   FiUser,
@@ -35,21 +37,23 @@ import {
   type AdminUserItem,
 } from "../../services/adminService";
 import {
+  closeTicket,
   getAllTickets,
   replyTicket,
+  sendTicketMessage,
   type Ticket,
   type TicketStatus,
 } from "../../services/ticketService";
 import { USER_ROLE } from "../../types";
 
-type AdminTab = "overview" | "users" | "admins" | "tickets" | "email-support";
+type AdminTab = "overview" | "users" | "admins" | "support-messages" | "tickets";
 
 const TAB_TITLES: Record<AdminTab, string> = {
   overview: "داشبورد مدیریت",
   users: "مدیریت کاربران",
   admins: "مدیریت مدیران",
-  tickets: "تیکت‌های پشتیبانی",
-  "email-support": "پشتیبانی ایمیلی",
+  "support-messages": "پیام های پشتیبانی",
+  tickets: "تیکت‌ها",
 };
 
 const TICKET_STATUS_META: Record<
@@ -144,9 +148,13 @@ export default function AdminDashboard() {
   const [userRoleFilter, setUserRoleFilter] = useState<string>("");
 
   const [ticketStatusFilter, setTicketStatusFilter] = useState<string>("");
+  const [supportStatusFilter, setSupportStatusFilter] = useState<string>("");
   const [replyTarget, setReplyTarget] = useState<Ticket | null>(null);
   const [replyText, setReplyText] = useState("");
   const [replyStatus, setReplyStatus] = useState<TicketStatus>("ANSWERED");
+
+  const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
+  const [chatComposer, setChatComposer] = useState("");
 
   const isAdmin =
     user?.role === USER_ROLE.ADMIN || user?.role === USER_ROLE.SUPER_ADMIN;
@@ -170,11 +178,17 @@ export default function AdminDashboard() {
     enabled: isAdmin && activeTab === "admins",
   });
 
-  const ticketsQuery = useQuery({
-    queryKey: ["admin", "tickets"],
-    queryFn: getAllTickets,
-    enabled:
-      isAdmin && (activeTab === "tickets" || activeTab === "email-support"),
+  const supportMessagesQuery = useQuery({
+    queryKey: ["admin", "support-messages"],
+    queryFn: () => getAllTickets("SUPPORT_MESSAGE"),
+    enabled: isAdmin && activeTab === "support-messages",
+  });
+
+  const chatTicketsQuery = useQuery({
+    queryKey: ["admin", "chat-tickets"],
+    queryFn: () => getAllTickets("CHAT_TICKET"),
+    enabled: isAdmin && activeTab === "tickets",
+    refetchInterval: activeTab === "tickets" ? 15000 : false,
   });
 
   const roleMutation = useMutation({
@@ -206,7 +220,32 @@ export default function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ["admin"] });
     },
     onError: (err: any) => {
-      toast.error(err?.message || "خطا در ثبت پاسخ تیکت");
+      toast.error(err?.message || "خطا در ارسال پاسخ");
+    },
+  });
+
+  const sendChatMutation = useMutation({
+    mutationFn: ({ ticketId, body }: { ticketId: string; body: string }) =>
+      sendTicketMessage(ticketId, body),
+    onSuccess: () => {
+      setChatComposer("");
+      queryClient.invalidateQueries({ queryKey: ["admin", "chat-tickets"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "overview"] });
+    },
+    onError: (err: any) => {
+      toast.error(err?.message || "خطا در ارسال پیام");
+    },
+  });
+
+  const closeTicketMutation = useMutation({
+    mutationFn: (ticketId: string) => closeTicket(ticketId),
+    onSuccess: (res) => {
+      toast.success(res.message || "تیکت بسته شد");
+      queryClient.invalidateQueries({ queryKey: ["admin", "chat-tickets"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "overview"] });
+    },
+    onError: (err: any) => {
+      toast.error(err?.message || "خطا در بستن تیکت");
     },
   });
 
@@ -241,13 +280,41 @@ export default function AdminDashboard() {
     });
   };
 
-  const filteredTickets = useMemo(() => {
-    const list = ticketsQuery.data?.tickets ?? [];
-    const base =
-      activeTab === "email-support" ? list.filter((t) => !!t.email) : list;
-    if (!ticketStatusFilter) return base;
-    return base.filter((t) => t.status === ticketStatusFilter);
-  }, [ticketsQuery.data, activeTab, ticketStatusFilter]);
+  const filteredSupportMessages = useMemo(() => {
+    const list = supportMessagesQuery.data?.tickets ?? [];
+    if (!supportStatusFilter) return list;
+    return list.filter((t) => t.status === supportStatusFilter);
+  }, [supportMessagesQuery.data, supportStatusFilter]);
+
+  const filteredChatTickets = useMemo(() => {
+    const list = chatTicketsQuery.data?.tickets ?? [];
+    if (!ticketStatusFilter) return list;
+    return list.filter((t) => t.status === ticketStatusFilter);
+  }, [chatTicketsQuery.data, ticketStatusFilter]);
+
+  const activeChatTicket = useMemo(() => {
+    if (!filteredChatTickets.length) return null;
+    if (selectedChatId) {
+      return (
+        filteredChatTickets.find((t) => t.id === selectedChatId) ??
+        filteredChatTickets[0]
+      );
+    }
+    return filteredChatTickets[0];
+  }, [filteredChatTickets, selectedChatId]);
+
+  const handleSendAdminChat = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeChatTicket || !chatComposer.trim()) return;
+    if (activeChatTicket.status === "CLOSED") {
+      toast.error("این تیکت بسته شده است");
+      return;
+    }
+    sendChatMutation.mutate({
+      ticketId: activeChatTicket.id,
+      body: chatComposer.trim(),
+    });
+  };
 
   if (userLoading) {
     return (
@@ -345,8 +412,8 @@ export default function AdminDashboard() {
     { id: "overview", label: "داشبورد مدیریت", icon: FiGrid },
     { id: "users", label: "مدیریت کاربران", icon: FiUsers },
     { id: "admins", label: "مدیریت مدیران", icon: FiShield },
-    { id: "tickets", label: "تیکت‌های پشتیبانی", icon: FiMessageSquare },
-    { id: "email-support", label: "پشتیبانی ایمیلی", icon: FiMail },
+    { id: "support-messages", label: "پیام های پشتیبانی", icon: FiMail },
+    { id: "tickets", label: "تیکت‌ها", icon: FiMessageSquare },
   ];
 
   const stats = overviewQuery.data?.stats;
@@ -362,14 +429,14 @@ export default function AdminDashboard() {
       iconWrap: "bg-[#E2ECE2] text-[#1B432C]",
     },
     {
-      label: "کاربران با ایمیل ثبت‌شده",
-      value: toPersianDigits(stats?.emailUsersCount ?? 0),
+      label: "پیام‌های پشتیبانی (/call-us)",
+      value: toPersianDigits(stats?.supportMessagesCount ?? 0),
       icon: FiMail,
       iconWrap: "bg-emerald-50 text-emerald-600",
     },
     {
-      label: "کل تیکت‌های پشتیبانی",
-      value: toPersianDigits(stats?.totalTickets ?? 0),
+      label: "تیکت‌های گفتگو",
+      value: toPersianDigits(stats?.chatTicketsCount ?? stats?.totalTickets ?? 0),
       icon: FiMessageSquare,
       iconWrap: "bg-[#EAE8DF] text-[#28482C]",
     },
@@ -977,26 +1044,137 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          {/* ==================== TAB: TICKETS & EMAIL SUPPORT ==================== */}
-          {(activeTab === "tickets" || activeTab === "email-support") && (
+          {/* ==================== TAB: SUPPORT MESSAGES (/call-us -> Resend Email) ==================== */}
+          {activeTab === "support-messages" && (
             <section className="rounded-2xl bg-[#FCFCF9] border border-[#E6E4DC] p-5 sm:p-6 shadow-[0_6px_24px_-16px_rgba(22,56,28,0.14)]">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <div>
                   <h2 className="text-[15.5px] font-extrabold text-[#181C17]">
-                    {activeTab === "email-support"
-                      ? "تیکت‌های دارای ایمیل"
-                      : "همه تیکت‌های پشتیبانی"}
+                    پیام های پشتیبانی (صفحه تماس با ما)
                   </h2>
                   <p className="text-[12px] text-[#60665B] mt-0.5">
-                    {toPersianDigits(filteredTickets.length)} مورد یافت شد
+                    {toPersianDigits(filteredSupportMessages.length)} پیام ثبت شده
+                    — پاسخ از طریق ایمیل (Resend) ارسال می‌شود
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                   {[
                     { value: "", label: "همه" },
-                    { value: "OPEN", label: "باز" },
-                    { value: "IN_PROGRESS", label: "در حال بررسی" },
+                    { value: "OPEN", label: "در انتظار" },
+                    { value: "ANSWERED", label: "پاسخ داده شده" },
+                    { value: "CLOSED", label: "بسته شده" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setSupportStatusFilter(opt.value)}
+                      className={`rounded-xl px-3 py-1.5 text-[12px] font-bold transition-colors ${
+                        supportStatusFilter === opt.value
+                          ? "bg-[#16381C] text-white"
+                          : "bg-[#F5F4EF] text-[#4C5248] hover:bg-[#E2ECE2]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {supportMessagesQuery.isLoading ? (
+                <p className="text-center py-10 text-[13px] text-[#7E8279]">
+                  در حال بارگذاری پیام‌های پشتیبانی...
+                </p>
+              ) : filteredSupportMessages.length === 0 ? (
+                <div className="rounded-2xl bg-[#F5F4EF] border border-dashed border-[#D6D3C8] p-10 text-center text-[13px] text-[#60665B]">
+                  پیامی در این بخش ثبت نشده است.
+                </div>
+              ) : (
+                <div className="space-y-3.5">
+                  {filteredSupportMessages.map((item) => {
+                    const meta = TICKET_STATUS_META[item.status];
+                    return (
+                      <div
+                        key={item.id}
+                        className="rounded-2xl border border-[#E6E4DC] bg-[#F5F4EF] p-4 sm:p-5 space-y-3"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <h3 className="text-[14px] font-extrabold text-[#181C17]">
+                              {item.subject}
+                            </h3>
+                            <p className="text-[12px] text-[#60665B] mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                              <span className="font-semibold text-[#181C17]">
+                                {item.fullName}
+                              </span>
+                              {item.email && (
+                                <span dir="ltr" className="text-[#1B432C]">
+                                  {item.email}
+                                </span>
+                              )}
+                              {item.phone && (
+                                <span dir="ltr">{item.phone}</span>
+                              )}
+                              <span>{formatPersianDate(item.createdAt)}</span>
+                            </p>
+                          </div>
+                          <span
+                            className={`rounded-full px-3 py-1 text-[11.5px] font-bold ${meta.badgeClass}`}
+                          >
+                            {meta.label}
+                          </span>
+                        </div>
+
+                        <p className="text-[13px] text-[#353D37] leading-relaxed whitespace-pre-wrap">
+                          {item.message}
+                        </p>
+
+                        {item.reply && (
+                          <div className="rounded-xl bg-emerald-50/80 border border-emerald-200/80 p-3 text-[12.5px] text-emerald-900">
+                            <span className="font-bold">
+                              پاسخ ارسال‌شده به ایمیل:{" "}
+                            </span>
+                            {item.reply}
+                          </div>
+                        )}
+
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenReply(item)}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-[#16381C] px-4 py-1.5 text-[12px] font-bold text-white hover:bg-[#102B15] transition-colors"
+                          >
+                            <FiMail className="h-3.5 w-3.5" />
+                            {item.reply
+                              ? "ارسال پاسخ جدید با ایمیل"
+                              : "پاسخ با ایمیل"}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ==================== TAB: CHAT TICKETS ==================== */}
+          {activeTab === "tickets" && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FCFCF9] border border-[#E6E4DC] px-5 py-4 shadow-[0_6px_24px_-16px_rgba(22,56,28,0.14)]">
+                <div>
+                  <h2 className="text-[15.5px] font-extrabold text-[#181C17]">
+                    تیکت‌های گفتگوی کاربران
+                  </h2>
+                  <p className="text-[12px] text-[#60665B] mt-0.5">
+                    {toPersianDigits(filteredChatTickets.length)} تیکت یافت شد
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    { value: "", label: "همه" },
+                    { value: "OPEN", label: "در انتظار" },
                     { value: "ANSWERED", label: "پاسخ داده شده" },
                     { value: "CLOSED", label: "بسته شده" },
                   ].map((opt) => (
@@ -1016,85 +1194,180 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {ticketsQuery.isLoading ? (
-                <p className="text-center py-10 text-[13px] text-[#7E8279]">
-                  در حال بارگذاری تیکت‌ها...
-                </p>
-              ) : filteredTickets.length === 0 ? (
-                <div className="rounded-2xl bg-[#F5F4EF] border border-dashed border-[#D6D3C8] p-10 text-center text-[13px] text-[#60665B]">
-                  تیکتی در این بخش ثبت نشده است.
-                </div>
-              ) : (
-                <div className="space-y-3.5">
-                  {filteredTickets.map((ticket) => {
-                    const meta = TICKET_STATUS_META[ticket.status];
-                    return (
-                      <div
-                        key={ticket.id}
-                        className="rounded-2xl border border-[#E6E4DC] bg-[#F5F4EF] p-4 sm:p-5 space-y-3"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div>
-                            <h3 className="text-[14px] font-extrabold text-[#181C17]">
-                              {ticket.subject}
-                            </h3>
-                            <p className="text-[12px] text-[#60665B] mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                              <span>{ticket.fullName}</span>
-                              {ticket.email && (
-                                <span dir="ltr" className="text-[#1B432C]">
-                                  {ticket.email}
-                                </span>
-                              )}
-                              {ticket.phone && (
-                                <span dir="ltr">{ticket.phone}</span>
-                              )}
-                              <span>{formatPersianDate(ticket.createdAt)}</span>
-                            </p>
-                          </div>
-                          <span
-                            className={`rounded-full px-3 py-1 text-[11.5px] font-bold ${meta.badgeClass}`}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                {/* Tickets List */}
+                <div className="lg:col-span-4 rounded-2xl bg-[#FCFCF9] border border-[#E6E4DC] p-4 shadow-[0_6px_24px_-16px_rgba(22,56,28,0.14)]">
+                  {chatTicketsQuery.isLoading ? (
+                    <p className="py-10 text-center text-[13px] text-[#7E8279]">
+                      در حال بارگذاری...
+                    </p>
+                  ) : filteredChatTickets.length === 0 ? (
+                    <div className="rounded-2xl border border-dashed border-[#D6D3C8] bg-[#F5F4EF] p-8 text-center text-[13px] text-[#60665B]">
+                      تیکتی در این بخش وجود ندارد.
+                    </div>
+                  ) : (
+                    <div className="max-h-[560px] space-y-2.5 overflow-y-auto pl-1">
+                      {filteredChatTickets.map((t) => {
+                        const isActive = activeChatTicket?.id === t.id;
+                        const meta = TICKET_STATUS_META[t.status];
+                        const lastMsg =
+                          t.messages && t.messages.length > 0
+                            ? t.messages[t.messages.length - 1]
+                            : null;
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => setSelectedChatId(t.id)}
+                            className={`w-full rounded-2xl border p-3.5 text-right transition-all ${
+                              isActive
+                                ? "border-[#16381C]/35 bg-[#E2ECE2]/80 shadow-sm"
+                                : "border-[#ECECE4] bg-[#F5F4EF] hover:border-[#C8DACB] hover:bg-white"
+                            }`}
                           >
-                            {meta.label}
-                          </span>
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="line-clamp-1 text-[13.5px] font-bold text-[#181C17]">
+                                {t.subject}
+                              </p>
+                              <span
+                                className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-bold ${meta.badgeClass}`}
+                              >
+                                {meta.label}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-[11.5px] font-medium text-[#4C5248]">
+                              {t.user?.name || t.fullName}
+                              {t.email ? ` · ${t.email}` : ""}
+                            </p>
+                            <p className="mt-1 line-clamp-1 text-[12px] text-[#60665B]">
+                              {lastMsg ? lastMsg.body : t.message}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Chat Thread */}
+                <div className="lg:col-span-8 flex min-h-[500px] max-h-[640px] flex-col rounded-2xl bg-[#FCFCF9] border border-[#E6E4DC] shadow-[0_6px_24px_-16px_rgba(22,56,28,0.14)]">
+                  {!activeChatTicket ? (
+                    <div className="flex flex-1 flex-col items-center justify-center p-10 text-center text-[#60665B]">
+                      <FiMessageSquare className="mb-3 h-10 w-10 text-[#9BA39A]" />
+                      <p className="text-[14px] font-bold text-[#181C17]">
+                        یک تیکت را برای مشاهده گفتگو انتخاب کنید
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECECE4] px-5 py-4">
+                        <div>
+                          <h3 className="text-[15px] font-extrabold text-[#181C17]">
+                            {activeChatTicket.subject}
+                          </h3>
+                          <p className="mt-0.5 text-[12px] text-[#60665B]">
+                            {activeChatTicket.user?.name ||
+                              activeChatTicket.fullName}
+                            {activeChatTicket.email && (
+                              <span dir="ltr" className="mr-2 text-[#1B432C]">
+                                ({activeChatTicket.email})
+                              </span>
+                            )}
+                          </p>
                         </div>
 
-                        <p className="text-[13px] text-[#353D37] leading-relaxed whitespace-pre-wrap">
-                          {ticket.message}
-                        </p>
-
-                        {ticket.reply && (
-                          <div className="rounded-xl bg-emerald-50/70 border border-emerald-200/70 p-3 text-[12.5px] text-emerald-900">
-                            <span className="font-bold">پاسخ ثبت‌شده: </span>
-                            {ticket.reply}
-                          </div>
-                        )}
-
-                        <div className="flex flex-wrap items-center gap-2 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenReply(ticket)}
-                            className="rounded-xl bg-[#16381C] px-4 py-1.5 text-[12px] font-bold text-white hover:bg-[#102B15] transition-colors"
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`rounded-full px-3 py-1 text-[11.5px] font-bold ${TICKET_STATUS_META[activeChatTicket.status].badgeClass}`}
                           >
-                            {ticket.reply ? "ویرایش پاسخ" : "ثبت پاسخ"}
-                          </button>
-                          {ticket.email && (
-                            <a
-                              href={`mailto:${ticket.email}?subject=${encodeURIComponent(
-                                `پاسخ: ${ticket.subject}`
-                              )}`}
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFDDD4] bg-white px-3.5 py-1.5 text-[12px] font-semibold text-[#353D37] hover:bg-slate-50"
+                            {TICKET_STATUS_META[activeChatTicket.status].label}
+                          </span>
+                          {activeChatTicket.status !== "CLOSED" && (
+                            <button
+                              type="button"
+                              disabled={closeTicketMutation.isPending}
+                              onClick={() =>
+                                closeTicketMutation.mutate(activeChatTicket.id)
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-[12px] font-bold text-rose-700 hover:bg-rose-100 transition-colors disabled:opacity-60"
                             >
-                              <FiMail className="h-3.5 w-3.5 text-[#16381C]" />
-                              ارسال ایمیل مستقیم
-                            </a>
+                              <FiLock className="h-3.5 w-3.5" />
+                              بستن تیکت
+                            </button>
                           )}
                         </div>
                       </div>
-                    );
-                  })}
+
+                      <div className="flex-1 space-y-3 overflow-y-auto bg-[#F5F4EF]/70 px-5 py-4">
+                        {(activeChatTicket.messages ?? []).map((msg) => {
+                          const isAdminMsg = msg.senderRole === "ADMIN";
+                          return (
+                            <div
+                              key={msg.id}
+                              className={`flex flex-col ${
+                                isAdminMsg ? "items-start" : "items-end"
+                              }`}
+                            >
+                              <div
+                                className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-[13px] leading-[1.85] shadow-sm ${
+                                  isAdminMsg
+                                    ? "rounded-tr-sm bg-[#16381C] text-white"
+                                    : "rounded-tl-sm border border-[#E6E4DC] bg-white text-[#1E231D]"
+                                }`}
+                              >
+                                <p className="whitespace-pre-wrap break-words">
+                                  {msg.body}
+                                </p>
+                              </div>
+                              <span className="mt-1 px-1 text-[10.5px] text-[#7E8279]">
+                                {isAdminMsg ? "پشتیبانی (شما)" : "کاربر"} ·{" "}
+                                {formatPersianDate(msg.createdAt)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {activeChatTicket.status === "CLOSED" ? (
+                        <div className="flex items-center justify-center gap-2 border-t border-[#ECECE4] bg-slate-50 px-5 py-4 text-[12.5px] font-medium text-[#4C5248] rounded-b-2xl">
+                          <FiLock className="h-4 w-4 text-[#7E8279]" />
+                          <span>این تیکت بسته شده است.</span>
+                        </div>
+                      ) : (
+                        <form
+                          onSubmit={handleSendAdminChat}
+                          className="flex items-end gap-2.5 border-t border-[#ECECE4] bg-white px-4 py-3.5 rounded-b-2xl"
+                        >
+                          <textarea
+                            rows={2}
+                            value={chatComposer}
+                            onChange={(e) => setChatComposer(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && !e.shiftKey) {
+                                e.preventDefault();
+                                handleSendAdminChat(e);
+                              }
+                            }}
+                            placeholder="پاسخ خود را برای کاربر بنویسید..."
+                            className="flex-1 resize-none rounded-xl border border-[#E2E4DC] bg-[#F7F6F1] px-4 py-2.5 text-[13px] text-[#1E231D] focus:border-[#16381C]/50 focus:bg-white focus:outline-none"
+                          />
+                          <button
+                            type="submit"
+                            disabled={
+                              sendChatMutation.isPending || !chatComposer.trim()
+                            }
+                            className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#16381C] px-5 text-[13px] font-bold text-white hover:bg-[#102B15] disabled:opacity-50"
+                          >
+                            <FiSend className="h-4 w-4" />
+                            <span>ارسال</span>
+                          </button>
+                        </form>
+                      )}
+                    </>
+                  )}
                 </div>
-              )}
-            </section>
+              </div>
+            </div>
           )}
         </main>
       </div>
@@ -1111,7 +1384,7 @@ export default function AdminDashboard() {
           >
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-[16px] font-extrabold text-[#181C17]">
-                پاسخ به تیکت
+                پاسخ به پیام پشتیبانی (ارسال با ایمیل)
               </h3>
               <button
                 type="button"
@@ -1122,10 +1395,15 @@ export default function AdminDashboard() {
               </button>
             </div>
 
-            <div className="rounded-xl bg-[#F5F4EF] p-3 mb-4 text-[12.5px] text-[#4C5248]">
-              <p className="font-bold text-[#181C17] mb-1">
+            <div className="rounded-xl bg-[#F5F4EF] p-3 mb-4 text-[12.5px] text-[#4C5248] space-y-1">
+              <p className="font-bold text-[#181C17]">
                 {replyTarget.subject}
               </p>
+              {replyTarget.email && (
+                <p dir="ltr" className="text-right text-[11.5px] text-[#1B432C]">
+                  گیرنده ایمیل: {replyTarget.email}
+                </p>
+              )}
               <p className="line-clamp-3">{replyTarget.message}</p>
             </div>
 
@@ -1174,7 +1452,9 @@ export default function AdminDashboard() {
                   disabled={replyMutation.isPending}
                   className="rounded-xl bg-[#16381C] px-5 py-2 text-[13px] font-bold text-white hover:bg-[#102B15] disabled:opacity-60"
                 >
-                  {replyMutation.isPending ? "در حال ثبت..." : "ثبت پاسخ"}
+                  {replyMutation.isPending
+                    ? "در حال ارسال ایمیل..."
+                    : "ارسال پاسخ به ایمیل"}
                 </button>
               </div>
             </form>

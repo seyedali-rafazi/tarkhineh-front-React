@@ -3,7 +3,13 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HiUser, HiHeart, HiLocationMarker, HiShieldCheck } from "react-icons/hi";
+import {
+  HiUser,
+  HiHeart,
+  HiLocationMarker,
+  HiShieldCheck,
+  HiChatAlt2,
+} from "react-icons/hi";
 import { TbLogout } from "react-icons/tb";
 import Exist from "../../ui/Exist";
 import useUser from "../authentication/useUser";
@@ -26,6 +32,12 @@ const NAV_ITEMS = [
     href: "/dashboard/user-address",
     matchPaths: ["/dashboard/user-address"],
     icon: HiLocationMarker,
+  },
+  {
+    label: "تیکت",
+    href: "/dashboard/tickets",
+    matchPaths: ["/dashboard/tickets"],
+    icon: HiChatAlt2,
   },
 ];
 

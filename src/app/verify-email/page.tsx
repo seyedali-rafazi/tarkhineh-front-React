@@ -48,8 +48,9 @@ function VerifyEmailContent() {
         setMessage(res.message || "ایمیل شما با موفقیت تایید شد.");
         queryClient.invalidateQueries({ queryKey: ["user"] });
         toast.success("ایمیل شما با موفقیت تایید شد");
+        const role = res?.user?.role ?? 0;
         setTimeout(() => {
-          router.replace("/dashboard");
+          router.replace(role >= 1 ? "/admin" : "/");
         }, 1800);
       })
       .catch((err: { message?: string }) => {
@@ -119,13 +120,13 @@ function VerifyEmailContent() {
               حساب کاربری تایید شد!
             </h1>
             <p className="text-[13.5px] text-[#4C5C4F] leading-relaxed">
-              {message} تا چند لحظه دیگر به داشبورد منتقل می‌شوید...
+              {message} تا چند لحظه دیگر به صفحه اصلی منتقل می‌شوید...
             </p>
             <Link
-              href="/dashboard"
+              href="/"
               className="inline-flex items-center justify-center w-full h-[48px] rounded-full bg-[#16381C] hover:bg-[#102B15] text-white text-[14px] font-bold transition-colors"
             >
-              ورود به داشبورد
+              رفتن به صفحه اصلی
             </Link>
           </div>
         )}
