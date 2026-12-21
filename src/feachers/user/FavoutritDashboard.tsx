@@ -60,17 +60,17 @@ function FavoutritDashboard() {
   return isLoading ? (
     <PanelSceleton />
   ) : (
-    <div className="flex flex-col items-center gap-5 border border-secondery-500 rounded-lg p-2">
+    <div className="flex flex-col items-center gap-5 rounded-[26px] border border-white/80 bg-[#FCFCF9]/95 p-6 shadow-[0_12px_36px_-18px_rgba(24,52,35,0.12)]">
       <button
         onClick={() => router.back()}
         className="lg:hidden flex justify-start w-full"
       >
         <FaArrowRight />
       </button>
-      <p className="flex justify-start w-full font-bold text-lg">
+      <p className="flex justify-start w-full font-bold text-lg text-[#1D2B23]">
         علاقه مندی ها{" "}
       </p>
-      <span className="w-full block h-0.5 bg-secondery-500 rounded-full"></span>
+      <span className="w-full block h-px bg-[#ECECE4] rounded-full"></span>
       <div className="hidden lg:flex justify-center items-center gap-4 w-full">
         <div className="flex gap-1">
           {categoryGroups.map((categoryGroup) => (

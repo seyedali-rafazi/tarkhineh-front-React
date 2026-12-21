@@ -1,90 +1,90 @@
-import React, { useState } from "react";
-import { toPersianNumbers } from "../../utils/FormatNumber";
-import NavbarOption from "../../ui/NavbarOption";
-import {
-  likeSolidIcon,
-  locationSolidIcon,
-  userSolidIcon,
-  walletSolidIcon,
-} from "../../icons/dashboard-icon";
-import { TbLogout } from "react-icons/tb";
-import useUser from "../authentication/useUser";
+"use client";
 
+import React, { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { HiUser, HiHeart, HiLocationMarker } from "react-icons/hi";
+import { TbLogout } from "react-icons/tb";
 import Exist from "../../ui/Exist";
 
+const NAV_ITEMS = [
+  {
+    label: "پروفایل من",
+    href: "/dashboard",
+    matchPaths: ["/dashboard", "/dashboard/profile"],
+    icon: HiUser,
+  },
+  {
+    label: "علاقه‌مندی‌ها",
+    href: "/dashboard/user-favourits",
+    matchPaths: ["/dashboard/user-favourits"],
+    icon: HiHeart,
+  },
+  {
+    label: "آدرس‌های من",
+    href: "/dashboard/user-address",
+    matchPaths: ["/dashboard/user-address"],
+    icon: HiLocationMarker,
+  },
+];
+
 function SidebarLayout() {
-  const { isLoading, user } = useUser();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="h-screen md:h-96 md:border md:border-secondery-500 rounded-lg p-4">
-      <div className="space-y-3">
-        {isLoading ? (
-          <div className="flex gap-4 items-center animate-pulse">
-            <div className="w-14 h-12 rounded-full bg-secondery-400"></div>
-            <div className="flex flex-col gap-2 w-full">
-              <span className="w-full h-3 bg-secondery-400 rounded-lg"></span>
-              <span className="w-full h-3 bg-secondery-400 rounded-lg"></span>
-            </div>
-          </div>
-        ) : (
-          <div className="flex gap-2 items-center">
-            <div className="w-14 h-14 rounded-full">
-              <img
-                role="presentation"
-                onError={(e) => {
-                  e.currentTarget.src = "/styles/default.webp";
-                }}
-                src={user?.avatarUrl ? user.avatarUrl : "/styles/avatar.png"}
-                alt="عکس کاربر"
+    <div className="relative overflow-hidden rounded-[28px] border border-white/80 bg-[#FCFCF9]/95 shadow-[0_12px_40px_-16px_rgba(24,52,35,0.12)] backdrop-blur-sm">
+      <div className="flex flex-col gap-1.5 p-4 sm:p-5">
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const isActive = item.matchPaths.includes(pathname);
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`group flex items-center gap-3 rounded-2xl px-4 py-3.5 text-[14px] transition-all duration-200 ${
+                isActive
+                  ? "bg-[#E2ECE2] font-bold text-[#1B432C] shadow-[inset_0_0_0_1px_rgba(27,67,44,0.06)]"
+                  : "font-medium text-[#353D37] hover:bg-[#F1F4EE] hover:text-[#1B432C]"
+              }`}
+            >
+              <Icon
+                className={`h-[19px] w-[19px] shrink-0 transition-colors ${
+                  isActive
+                    ? "text-[#1B432C]"
+                    : "text-[#3F4842] group-hover:text-[#1B432C]"
+                }`}
               />
-            </div>
-            <div className="flex flex-col gap-1">
-              <span> {user?.name ? user.name : "کاربر ایران خانه"}</span>
-              <span className="text-sm text-secondery-500">
-                {toPersianNumbers(user?.phoneNumber ?? "")}
-              </span>
-            </div>
-          </div>
-        )}
-        <span className="w-full block h-0.5 bg-secondery-500 rounded-full "></span>
-        <div className="flex flex-col">
-          <NavbarOption path="/dashboard/profile">
-            <div className="flex items-center gap-2 py-3\2">
-              <span>{userSolidIcon}</span>
-              <p>پروفایل</p>
-            </div>
-          </NavbarOption>
-          <NavbarOption path="/dashboard/user-orders">
-            <div className="flex items-center gap-2 py-2 ">
-              <span>{walletSolidIcon}</span>
-              <p>پیگیری سفارشات</p>
-            </div>
-          </NavbarOption>
-          <NavbarOption path="/dashboard/user-favourits">
-            <div className="flex items-center gap-2 py-2">
-              <span>{likeSolidIcon}</span>
-              <p>علاقه مندی ها</p>
-            </div>
-          </NavbarOption>
-          <NavbarOption path="/dashboard/user-address">
-            <div className="flex items-center gap-2 py-2">
-              <span>{locationSolidIcon}</span>
-              <p>آدرس های من</p>
-            </div>
-          </NavbarOption>
-          <button
-            onClick={() => setOpen(true)}
-            className="flex items-center gap-2  py-2"
-          >
-            <span>
-              <TbLogout className="w-6 h-6 text-error-200" />
-            </span>
-            <p className="font-semibold text-error-200">خروج</p>
-          </button>
-          <Exist open={open} onClose={() => setOpen(false)} />
-        </div>
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+
+        <div className="my-2 h-px w-full bg-[#ECECE4]" />
+
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="group flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[14px] font-semibold text-[#C8433B] transition-colors hover:bg-[#FDF1F0]"
+        >
+          <TbLogout className="h-[19px] w-[19px] shrink-0" />
+          <span>خروج از حساب</span>
+        </button>
       </div>
+
+      {/* Decorative cozy house watercolor at bottom of sidebar */}
+      <div className="pointer-events-none relative mt-2 select-none overflow-hidden">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-14 bg-gradient-to-b from-[#FCFCF9] to-transparent" />
+        <img
+          src="/styles/dashboard-sidebar-house.jpg"
+          alt=""
+          aria-hidden="true"
+          className="h-44 w-full object-cover object-bottom mix-blend-multiply opacity-95"
+        />
+      </div>
+
+      <Exist open={open} onClose={() => setOpen(false)} />
     </div>
   );
 }

@@ -1,21 +1,14 @@
 "use client";
 
 import React from "react";
-import SidebarLayout from "./SidebarLayout";
+import DashboardShell from "./DashboardShell";
 import FavoutritDashboard from "./FavoutritDashboard";
 
 function UserFavourits() {
   return (
-    <div className="container xl:max-w-7xl min-h-screen max-w-full">
-      <div className="container grid grid-cols-8 max-w-7xl gap-4 mt-10 px-5">
-        <div className="hidden lg:grid col-span-8 lg:col-span-2 ">
-          <SidebarLayout />
-        </div>
-        <div className="col-span-8 lg:grid lg:col-span-6 lg:px-5">
-          <FavoutritDashboard />
-        </div>
-      </div>
-    </div>
+    <DashboardShell>
+      <FavoutritDashboard />
+    </DashboardShell>
   );
 }
 

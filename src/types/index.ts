@@ -40,12 +40,15 @@ export interface UserCartSummary {
 }
 
 export interface User {
+  id?: string;
   phoneNumber: string;
-  password: string;
+  password?: string;
   name: string;
   email: string;
   address: string;
   avatarUrl?: string;
+  role?: string;
+  createdAt?: string;
   favoriteProduct: Product[];
   cart: UserCartSummary;
 }

@@ -43,15 +43,15 @@ function EditDashboard() {
   return loadingUser ? (
     <PanelSceleton />
   ) : (
-    <div className="flex flex-col items-center gap-5 border border-secondery-500 rounded-lg p-5">
+    <div className="flex flex-col items-center gap-5 rounded-[26px] border border-white/80 bg-[#FCFCF9]/95 p-6 shadow-[0_12px_36px_-18px_rgba(24,52,35,0.12)]">
       <button
         onClick={() => router.back()}
         className="lg:hidden flex justify-start w-full"
       >
         <FaArrowRight />
       </button>
-      <p className="flex justify-start w-full font-bold text-lg">پروفایل من </p>
-      <span className="w-full block h-0.5 bg-secondery-500 rounded-full"></span>
+      <p className="flex justify-start w-full font-bold text-lg text-[#1D2B23]">پروفایل من </p>
+      <span className="w-full block h-px bg-[#ECECE4] rounded-full"></span>
       <form
         className="flex flex-col gap-10 items-center justify-center h-full w-full"
         onSubmit={handleSubmit(onCkickSubmit)}
