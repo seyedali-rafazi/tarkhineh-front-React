@@ -1,11 +1,11 @@
 <div align="center">
   <img src="./public/iran-khaneh.png" alt="Iran Khaneh Logo" width="240" />
 
-  <h1>Iran Khaneh (Tarkhineh)</h1>
-  <p><strong>Persian RTL food &amp; restaurant discovery platform built with Next.js 15, live crawlers, and interactive nationwide map search.</strong></p>
+  <h1>Iran Khaneh</h1>
+  <p><strong>Persian RTL food &amp; restaurant discovery platform built with Next.js 15, live crawlers, interactive nationwide map search, and a NestJS backend.</strong></p>
 
   <p>
-    <a href="https://tarkhineh-shop.vercel.app/">Live Demo</a>
+    <a href="https://iran-khanee.ir/">Live Website</a>
     &nbsp;•&nbsp;
     <a href="#features">Features</a>
     &nbsp;•&nbsp;
@@ -17,19 +17,24 @@
 
 ---
 
+## Live Demo
+
+Visit the live site at **[https://iran-khanee.ir/](https://iran-khanee.ir/)**.
+
+---
+
 ## Table of Contents
 
 - [Features](#features)
 - [Tech Stack](#tech-stack)
 - [Architecture](#architecture)
 - [Getting Started](#getting-started)
+- [Environment Variables](#environment-variables)
 - [Scripts](#scripts)
 - [Project Structure](#project-structure)
 - [App Routes](#app-routes)
 - [Crawler API Routes](#crawler-api-routes)
 - [Search &amp; Map Location Flow](#search--map-location-flow)
-- [Local Demo Store &amp; Auth](#local-demo-store--auth)
-- [Discount Codes](#discount-codes)
 - [Styling &amp; UI](#styling--ui)
 - [Build &amp; Deployment](#build--deployment)
 - [Contact](#contact)
@@ -65,11 +70,12 @@
 - **Restaurants page (`/restaurants`)** with filtering, search, sorting, custom URL crawling, and infinite scroll
 - **Live Menu page (`/branch-menu`)** powered by the menu crawler API
 
-### Local User Dashboard &amp; Checkout Flow
-- Local phone/password authentication (demo mode)
-- **User Dashboard**: profile, orders, favorites, and delivery addresses
-- Multi-step checkout: **Cart → Shipping → Payment → Successful Payment**
-- Coupon code validation and simulated bank/cash payment
+### Auth, Dashboard, Support &amp; Admin
+- **Authentication**: Local signup/login, **email verification** (`/verify-email`), and **Google OAuth 2.0** (`/auth/callback`) powered by the NestJS backend
+- **User Dashboard (`/dashboard`)**: profile, orders, favorites, delivery addresses, and **in-app support tickets/chat** (`/dashboard/tickets`)
+- **Admin Panel (`/admin`)**: overview metrics, user &amp; role management, newsletter subscribers, and support ticket replies
+- **Checkout Flow**: **Cart → Shipping → Payment → Successful Payment** with coupon code validation
+- **SEO Ready**: Built-in `robots.ts`, `sitemap.ts`, `manifest.ts`, and `icon.svg`
 
 ---
 
@@ -89,8 +95,7 @@
 | Persian Calendar | react-multi-date-picker |
 | Notifications | react-hot-toast / react-toastify |
 | Icons | react-icons + custom SVG icons |
-| Local Persistence | `localStorage` (`tarkhineh_app`) |
-| Crawler Cache | In-memory server cache (10-minute TTL) |
+| Backend API | NestJS + Prisma + PostgreSQL (Neon) |
 
 ---
 
@@ -101,21 +106,21 @@
 │                 Next.js 15 Frontend (RTL)                   │
 │   Home + HeroSearchBox  │  LocationPickerModal (Leaflet)    │
 │   SearchResult (Filters + Infinite Scroll)                  │
-│   Restaurants  │  Branch Menu  │  Cart & Dashboard          │
+│   Restaurants  │  Branch Menu  │  Dashboard & Admin         │
 └──────────────────────────┬──────────────────────────────────┘
                            │
          ┌─────────────────┴─────────────────┐
          ▼                                   ▼
 ┌────────────────────────────┐   ┌────────────────────────────┐
-│  Next.js Route Handlers    │   │   Local Demo Layer         │
-│  /api/crawler/search       │   │   services/ + localStore   │
-│  /api/crawler/menu         │   │   data/products.ts         │
-│  /api/crawler/restaurants  │   │   localStorage             │
-│  /api/crawler/tapsifood    │   └────────────────────────────┘
-│  /api/crawler/snappfood    │
-└─────────────┬──────────────┘
-              ▼
-   lib/crawler/ + Live Sources (Tapsifood / Snappfood / etc.)
+│  Next.js Route Handlers    │   │   NestJS Backend API       │
+│  /api/crawler/search       │   │   /api/auth (JWT + OAuth)  │
+│  /api/crawler/menu         │   │   /api/favorites           │
+│  /api/crawler/restaurants  │   │   /api/tickets             │
+│  /api/crawler/tapsifood    │   │   /api/newsletter          │
+│  /api/crawler/snappfood    │   │   /api/admin               │
+└─────────────┬──────────────┘   │   /api/crawler-cache       │
+              ▼                  └────────────────────────────┘
+   lib/crawler/ + Live Sources (Tapsifood / Snappfood)
 ```
 
 ---
@@ -125,7 +130,7 @@
 ### Prerequisites
 
 - **Node.js** 18+ (20+ recommended)
-- **yarn** or **npm**
+- **npm** or **yarn**
 
 ### Installation &amp; Development
 
@@ -135,19 +140,29 @@ git clone <repository-url>
 cd tarkhineh-front-React
 
 # Install dependencies
-yarn install
-# or: npm install
+npm install
+# or: yarn install
 
 # Start the development server
-yarn dev
-# or: npm run dev
+npm run dev
+# or: yarn dev
 ```
 
 Open **http://localhost:3000** in your browser.
 
-No `.env` file is required — all crawler route handlers run directly on the Next.js server.
+> **Note:** Stop `npm run dev` before running `npm run build` so Next.js does not hit `.next` cache conflicts.
 
-> **Note:** Stop `yarn dev` before running `yarn build` so Next.js does not hit `.next` cache conflicts.
+---
+
+## Environment Variables
+
+Create a `.env.local` file in the root of `tarkhineh-front-React`:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:4000/api
+```
+
+For production deployments (e.g. **[https://iran-khanee.ir/](https://iran-khanee.ir/)**), point `NEXT_PUBLIC_API_URL` to your deployed NestJS backend URL.
 
 ---
 
@@ -155,10 +170,10 @@ No `.env` file is required — all crawler route handlers run directly on the Ne
 
 | Command | Description |
 |---------|-------------|
-| `yarn dev` / `npm run dev` | Start the Next.js dev server on port 3000 |
-| `yarn build` / `npm run build` | Compile, lint, type-check, and build for production |
-| `yarn start` / `npm run start` | Run the production build locally |
-| `yarn lint` / `npm run lint` | Run ESLint |
+| `npm run dev` / `yarn dev` | Start the Next.js dev server on port 3000 |
+| `npm run build` / `yarn build` | Compile, lint, type-check, and build for production |
+| `npm run start` / `yarn start` | Run the production build locally |
+| `npm run lint` / `yarn lint` | Run ESLint |
 
 ---
 
@@ -178,49 +193,26 @@ tarkhineh-front-React/
 │   │   ├── layout.tsx               # Root RTL layout
 │   │   ├── globals.css              # Global styles, Tailwind, and Leaflet overrides
 │   │   ├── providers.tsx            # React Query, Search, and Toast providers
+│   │   ├── robots.ts / sitemap.ts / manifest.ts
 │   │   ├── page.tsx                 # Home page
 │   │   ├── search-result/page.tsx   # Food search results page
 │   │   ├── restaurants/             # Crawled restaurants list & detail pages
 │   │   ├── branch-menu/             # Live menu pages (all/main/appetizer/dessert/drink/category)
 │   │   ├── food-details/[id]/       # Product details
+│   │   ├── login/ signup/ verify-email/ auth/callback/
 │   │   ├── cart/ shipping/ payment/ successful-payment/
-│   │   ├── dashboard/               # User dashboard pages
+│   │   ├── dashboard/               # User dashboard & tickets
+│   │   ├── admin/                   # Admin panel
 │   │   ├── about/ call-us/ franchise/
 │   │   └── api/crawler/             # Server-side crawler route handlers
-│   │       ├── search/route.ts      # Live food search with Iran-wide Snappfood fallback
-│   │       ├── menu/route.ts        # Live menu browsing by category
-│   │       ├── restaurants/         # Crawled restaurants & custom URL crawling
-│   │       ├── tapsifood/route.ts   # Tapsifood pagination
-│   │       └── snappfood/route.ts   # Snappfood pagination
-│   ├── components/
-│   │   ├── home/
-│   │   │   ├── HeroBanner.tsx
-│   │   │   ├── HeroSearchBox.tsx    # Pill search bar + popular categories
-│   │   │   ├── LocationPickerModal.tsx # Interactive Iran-wide Leaflet map modal
-│   │   │   ├── SearchResult.tsx     # Filterable results with infinite scroll
-│   │   │   ├── CategoryBar.tsx
-│   │   │   ├── PopularRestaurants.tsx
-│   │   │   └── HomeLayout.tsx
-│   │   ├── menu/
-│   │   ├── restaurants/
-│   │   ├── cart/ shipping/ payment/ UserPay/
-│   │   └── about/ call/ franchise/
-│   ├── data/
-│   │   ├── searchConfig.ts          # Iran cities, Tehran districts, categories & Persian normalizer
-│   │   ├── restaurants.ts           # Restaurant categories & base data
-│   │   ├── menuCatalog.ts
-│   │   └── products.ts              # Static catalog for local cart demo
-│   ├── hooks/
-│   │   ├── useOutsideClick.ts
-│   │   └── useDropdownPlacement.ts  # Auto bottom/top dropdown positioning
+│   ├── components/                  # Feature & layout UI components
+│   ├── data/                        # Search config, cities, categories & static data
+│   ├── hooks/                       # Custom React hooks
 │   ├── lib/crawler/                 # Crawler adapters, cache store & types
-│   │   ├── index.ts
-│   │   ├── sources.ts
-│   │   ├── store.ts
-│   │   └── types.ts
-│   ├── context/SearchContext.tsx
+│   ├── services/                    # Backend API clients (auth, favorites, tickets, admin, newsletter)
+│   ├── context/                     # SearchContext
 │   ├── feachers/                    # Dashboard & auth hooks/components
-│   ├── services/ store/ types/ ui/ icons/ utils/ views/
+│   └── store/ types/ ui/ icons/ utils/ views/
 ├── next.config.mjs
 ├── tailwind.config.js
 ├── tsconfig.json
@@ -237,21 +229,18 @@ tarkhineh-front-React/
 | `/search-result` | Live crawler search results with filters, sorting, and infinite scroll |
 | `/restaurants` | Crawled restaurants directory |
 | `/restaurants/[id]` | Restaurant details and menu |
-| `/branch-menu` | Live menu overview |
-| `/branch-menu/mainfood` | Main dishes |
-| `/branch-menu/appetizer` | Appetizers |
-| `/branch-menu/dessert` | Desserts & sweets |
-| `/branch-menu/drink` | Drinks |
-| `/branch-menu/category/[slug]` | Category-specific live menu |
+| `/branch-menu` | Live menu overview (`mainfood`, `appetizer`, `dessert`, `drink`, `category/[slug]`) |
 | `/food-details/[id]` | Product details page |
-| `/cart` | Shopping cart |
-| `/shipping` | Delivery info |
-| `/payment` | Payment & discount codes |
-| `/successful-payment` | Order confirmation |
-| `/dashboard` | User dashboard (`profile`, `user-orders`, `user-favourits`, `user-address`) |
+| `/login` | Sign in (local & Google OAuth) |
+| `/signup` | Register a new account |
+| `/verify-email` | Email verification handler |
+| `/auth/callback` | Google OAuth callback handler |
+| `/cart` / `/shipping` / `/payment` / `/successful-payment` | Full checkout flow |
+| `/dashboard` | User dashboard (`profile`, `user-orders`, `user-favourits`, `user-address`, `tickets`) |
+| `/admin` | Admin panel |
 | `/franchise` | Franchise info |
 | `/about` | About us |
-| `/call-us` | Contact us |
+| `/call-us` | Contact & support form |
 
 ---
 
@@ -282,36 +271,6 @@ Example search URL:
 
 ---
 
-## Local Demo Store &amp; Auth
-
-Cart, favorites, profile, and order history are stored locally in `localStorage` under the key **`tarkhineh_app`**:
-
-```ts
-{
-  currentUserPhone: string | null,
-  users: Record<string, User>,
-  carts: Record<string, { productDetail: CartProduct[] }>,
-  payments: Record<string, Payment[]>
-}
-```
-
-- **Auth:** Click the user icon in the navbar to sign in. The first login registers the user; subsequent logins check the password.
-- **Checkout:** `Cart → Shipping → Payment → Successful Payment`.
-
-> **Warning:** Local authentication is strictly for demo/development purposes — passwords are stored in plain text in `localStorage`.
-
----
-
-## Discount Codes
-
-| Code | Discount |
-|------|----------|
-| `tarkhineh10` | 10% |
-| `off10` | 10% |
-| `welcome` | 15% |
-
----
-
 ## Styling &amp; UI
 
 - **Tailwind CSS 3** with custom theme tokens in `tailwind.config.js`
@@ -324,14 +283,14 @@ Cart, favorites, profile, and order history are stored locally in `localStorage`
 ## Build &amp; Deployment
 
 ```bash
-# Production build (make sure yarn dev is stopped first)
-yarn build
+# Production build (make sure npm run dev is stopped first)
+npm run build
 
 # Start production server
-yarn start
+npm run start
 ```
 
-Deployable on **Vercel** or any Node.js host supporting **Next.js 15**. Note that server-side crawler API routes require outbound network access to Tapsifood and Snappfood domains.
+Deployed live at **[https://iran-khanee.ir/](https://iran-khanee.ir/)**. Note that server-side crawler API routes require outbound network access to Tapsifood and Snappfood domains.
 
 ---
 
@@ -339,6 +298,7 @@ Deployable on **Vercel** or any Node.js host supporting **Next.js 15**. Note tha
 
 For questions or collaboration:
 
+**Website:** [https://iran-khanee.ir/](https://iran-khanee.ir/)  
 **Email:** [seyedalirafazi80@gmail.com](mailto:seyedalirafazi80@gmail.com)
 
 ---
